@@ -57,7 +57,8 @@ To add a tab: a variant in `PanelId` (names, title, glyph), a line in
 `PANELS` (`config/mod.rs`), a `picture_` test, and the README. People who have a
 `panels` list of their own don't get a new tab from `PANELS`: add it to
 `LATER_PANELS` and raise `PANELS_VERSION`, and it is added to their list once.
-Settings lists every tab by itself.
+Settings lists every tab by itself. Those in `OFF_AT_FIRST` (Wallpapers) are
+there only once somebody switches them on.
 
 What a tab keeps goes through `kept.rs`: a JSON file written whole or not at
 all, and put aside as `.bad` when it can't be read. Text is typed into a
@@ -157,6 +158,10 @@ The island and dock must survive "minimise all" and "show desktop": while that
 happens, the desktop briefly looks like a fullscreen window, so both look again
 once the windows have settled (`window/foreground.rs`, `TIMER_SETTLE` in
 `app.rs`, `taskbar/tuck.rs`).
+
+The search key also works while a fullscreen app hides the island:
+`over_fullscreen` in `app.rs` makes `compute_presence` ignore that app until the
+island closes. Not while a game holds the screen (#37).
 
 ## Setup, identity, updates
 

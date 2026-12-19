@@ -281,6 +281,14 @@ pub const PANELS: [&str; 15] = [
     "music", "search", "ai", "calendar", "todo", "notes", "widgets", "wallpapers", "tools", "shelf", "taskmgr", "screentime", "clipboard", "notifications", "controls",
 ];
 
+/// Tabs that are there only once they are switched on in Settings.
+const OFF_AT_FIRST: [&str; 1] = ["wallpapers"];
+
+/// The tabs of somebody who never chose any.
+fn first_panels() -> Vec<String> {
+    PANELS.iter().filter(|p| !OFF_AT_FIRST.contains(p)).map(|p| p.to_string()).collect()
+}
+
 /// Which tabs there were when `panels` was written.
 pub const PANELS_VERSION: u32 = 2;
 
@@ -916,7 +924,7 @@ impl Default for Config {
             island: IslandCfg::default(),
             theme: "glass".into(),
             themes: BTreeMap::new(),
-            panels: PANELS.map(String::from).to_vec(),
+            panels: first_panels(),
             panels_version: 0,
             popups: PopupsCfg::default(),
             music: MusicCfg::default(),
@@ -1256,9 +1264,15 @@ speed = \"quick\"
     }
 
     #[test]
+    fn wallpapers_are_a_tab_only_when_chosen() {
+        assert!(!parse("").unwrap().panels.iter().any(|p| p == "wallpapers"));
+        assert_eq!(parse("panels = [\"music\", \"wallpapers\"]\npanels_version = 2").unwrap().panels, ["music", "wallpapers"]);
+    }
+
+    #[test]
     fn empty_text_gives_defaults() {
         let c = parse("").unwrap();
-        assert_eq!(c.panels, PANELS);
+        assert_eq!(c.panels, first_panels());
         assert_eq!(c.theme, "glass");
         assert!(!c.music.lyrics);
         assert_eq!(c.clipboard.max_items, 200);

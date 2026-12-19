@@ -162,6 +162,9 @@ pub struct App {
     /// The strip Windows keeps free for the island, when it does (#28).
     reserved: Option<RectI>,
     paused: bool,
+    /// Search was called over a fullscreen app: until it closes, that app
+    /// doesn't hide the island.
+    over_fullscreen: bool,
     polling: bool,
     tracking_leave: bool,
     collapse_pending: bool,
@@ -519,6 +522,7 @@ impl App {
             area: RectI::default(),
             reserved: None,
             paused: false,
+            over_fullscreen: false,
             polling: false,
             tracking_leave: false,
             collapse_pending: false,
@@ -705,8 +709,21 @@ impl App {
             self.collapse();
             return;
         }
+        if calls_over_fullscreen(self.paused, self.presence, crate::monitors::game_holds_screen()) {
+            self.over_fullscreen = true;
+            self.on_foreground();
+        }
         if self.show_tab(PanelId::Search) {
             self.panel_action(&Action::Search(SearchAction::Focus));
+        } else {
+            self.give_back_fullscreen();
+        }
+    }
+
+    /// Search over a fullscreen app has closed: the island hides from it again.
+    fn give_back_fullscreen(&mut self) {
+        if std::mem::take(&mut self.over_fullscreen) {
+            self.on_foreground();
         }
     }
 
@@ -1409,6 +1426,7 @@ impl App {
         if let Err(e) = self.place(self.rest_size(), true) {
             log::debug(&format!("collapse failed: {e}"));
         }
+        self.give_back_fullscreen();
     }
 
     /// Runs `f` on the active panel with a context.
@@ -1875,7 +1893,7 @@ impl App {
         let cfg = &self.cfg.current.island;
         let screen = self.monitor.rect;
         let (fullscreen, maximized) = foreground::screen_state(&foreground::app_windows(screen), screen);
-        presence(fullscreen, maximized, cfg)
+        presence(fullscreen && !self.over_fullscreen, maximized, cfg)
     }
 
     fn on_foreground(&mut self) {
@@ -2749,6 +2767,12 @@ fn allows_island_action(paused: bool, presence: Presence) -> bool {
     !paused && !presence.blocks_island()
 }
 
+/// Whether the search key has to bring the island over a fullscreen app first.
+/// Not over a game that holds the screen: that would minimise it (#37).
+fn calls_over_fullscreen(paused: bool, presence: Presence, game_holds_screen: bool) -> bool {
+    !paused && presence.blocks_island() && !game_holds_screen
+}
+
 /// Whether the cursor poll runs: while the island shows, and while a
 /// fullscreen app hides it on one screen, so it can follow the cursor to another.
 fn polls(shown: bool, paused: bool, presence: Presence, follow: bool, monitors: usize) -> bool {
@@ -2830,6 +2854,16 @@ mod tests {
         assert!(!allows_island_action(false, Presence::FullscreenClock));
         assert!(!allows_island_action(true, Presence::Normal));
         assert_eq!(controls_action(allows_island_action(false, Presence::FullscreenClock)), ControlsAction::WindowsQuickSettings);
+    }
+
+    #[test]
+    fn the_search_key_works_over_a_fullscreen_video_but_not_over_a_game_holding_the_screen() {
+        assert!(calls_over_fullscreen(false, Presence::Hidden, false));
+        assert!(calls_over_fullscreen(false, Presence::FullscreenClock, false));
+        assert!(!calls_over_fullscreen(false, Presence::Hidden, true));
+        assert!(!calls_over_fullscreen(true, Presence::Hidden, false));
+        // Nothing hides it: it opens as always.
+        assert!(!calls_over_fullscreen(false, Presence::Slim, false));
     }
 
     #[test]
