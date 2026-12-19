@@ -165,6 +165,10 @@ Fit	מותאם
 Fitted to its apps, or along the whole edge like Windows' taskbar	לפי היישומים, או לאורך כל הקצה כמו ב-Windows
 Floating	צף
 Floating shape only	בצורה צפה בלבד
+Focus	ריכוז
+Focus can't be changed on this Windows build	לא ניתן לשנות את הריכוז בגרסת Windows זו
+Focus is off	ריכוז כבוי
+Focus is on	ריכוז פועל
 Fog	ערפל
 Folder	תיקייה
 Folder with 1 item	תיקייה עם פריט אחד
@@ -361,6 +365,8 @@ Notifications aren't set up: {}. You can do it later in the Notifications tab.	�
 Notifications couldn't be set up: {}	לא ניתן היה להגדיר הודעות: {}
 Notifications in the island	הודעות באי
 Notifications need your permission	ההודעות זקוקות להרשאתך
+Notifications show up again	ההתראות מופיעות שוב
+Notifications wait in their tab	ההתראות ממתינות בלשונית שלהן
 Notifications: not set up yet: see the Notifications tab	הודעות: עדיין לא הוגדרו: ראה את כרטיסיית ההודעות
 Notifications: set up	הודעות: הוגדרו
 Ocean	אוקיינוס
@@ -600,6 +606,8 @@ Try again	נסה שוב
 Try another word, or another tab	נסה מילה אחרת, או כרטיסייה אחרת
 Turn auto-hide off	בטל הסתרה אוטומטית
 Turn auto-hide on	הפעל הסתרה אוטומטית
+Turn focus off	כיבוי ריכוז
+Turn focus on	הפעלת ריכוז
 Turn off an app's banners in Windows to see it only here	כבה את הבאנרים של יישום ב-Windows כדי לראות אותו כאן בלבד
 Turn on location for desktop apps to see networks	הפעל מיקום עבור יישומי שולחן עבודה כדי לראות רשתות
 Turn on the color filter shortcut in Settings once	הפעל פעם אחת את קיצור הדרך למסנן הצבע בהגדרות

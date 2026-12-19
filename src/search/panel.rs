@@ -40,6 +40,8 @@ const ICON: f32 = 18.0;
 /// Icons are kept at this size (px) and drawn smaller.
 const ICON_PX: i32 = 32;
 const MOST_ICONS: usize = 300;
+/// Asked for before the list is drawn.
+const FIRST_ICONS: usize = 10;
 const DETAIL_W: f32 = 190.0;
 const SHOW_W: f32 = 26.0;
 const WEB: &str = "https://www.google.com/search?q=";
@@ -71,7 +73,7 @@ pub struct SearchPanel {
     apps: Vec<AppItem>,
     /// The files for what is typed (or was, until new ones come).
     files: Vec<String>,
-    /// Windows' search can't be asked.
+    /// No list of files yet, and Windows' search can't be asked.
     no_files: bool,
     asked: u64,
     found: Vec<Found>,
@@ -330,7 +332,7 @@ impl SearchPanel {
         self.selected = was.and_then(|w| self.found.iter().position(|f| *f == w)).unwrap_or(0);
         // Draw brings the selected one into view.
         self.seen = usize::MAX;
-        self.want_icons();
+        self.want_icons(0, FIRST_ICONS);
     }
 
     /// Nothing is typed.
@@ -338,13 +340,14 @@ impl SearchPanel {
         self.field.text.trim().is_empty()
     }
 
-    fn want_icons(&mut self) {
+    /// Only for rows on view: most of a long list is never looked at.
+    fn want_icons(&mut self, first: usize, many: usize) {
         let Some(shell) = &self.shell else { return };
         if self.icons.len() > MOST_ICONS {
             self.icons.clear();
             self.icons_asked.clear();
         }
-        for of in self.found.iter().filter_map(|f| icon_of(&f.target)) {
+        for of in self.found.iter().skip(first).take(many).filter_map(|f| icon_of(&f.target)) {
             if self.icons_asked.insert(of.clone()) {
                 shell.icon(&of, ICON_PX);
             }
@@ -479,7 +482,7 @@ impl Panel for SearchPanel {
         let shell = self.shell.get_or_insert_with(|| Shell::start(ctx.tx.clone()));
         // Apps may have been installed since; the old list serves meanwhile.
         shell.apps();
-        self.index.get_or_insert_with(|| Files::start(ctx.tx.clone()));
+        self.index.get_or_insert_with(|| Files::start(ctx.tx.clone())).opened();
         if !self.recent.is_loaded() {
             self.recent = Recent::load(data_dir().join("search.json"));
         }
@@ -494,6 +497,9 @@ impl Panel for SearchPanel {
         self.selected = 0;
         self.scroll = 0.0;
         self.seen = 0;
+        if let Some(i) = &self.index {
+            i.closed();
+        }
         // Answers still on their way are for a search that is over.
         self.asked += 1;
     }
@@ -526,6 +532,7 @@ impl Panel for SearchPanel {
         crate::ui::scroll::report(list, self.scroll, content, false, WHEEL_STEP);
         let first = (self.scroll / ROW_H) as usize;
         let into = self.scroll - first as f32 * ROW_H;
+        self.want_icons(first, self.rows + 2);
         // A row half scrolled out is drawn and clicked only where it shows.
         p.push_clip(list);
         for (k, i) in (first..self.found.len()).take(self.rows + 2).enumerate() {

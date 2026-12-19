@@ -4,6 +4,7 @@
 
 pub mod calc;
 pub mod index;
+pub mod names;
 pub mod pages;
 pub mod panel;
 pub mod recent;
@@ -68,24 +69,27 @@ impl Found {
 #[derive(Debug)]
 pub enum News {
     Apps(Vec<AppItem>),
-    /// Paths for question number `asked`, newest first; `None` when Windows'
-    /// search can't be asked.
+    /// Paths for question number `asked`, best first; `None` when there is no
+    /// list of them yet and Windows' search can't be asked.
     Files { asked: u64, paths: Option<Vec<String>> },
     /// An icon's pixels (premultiplied BGRA), by what it belongs to.
     Icon { of: String, size: (u32, u32), pixels: Vec<u8> },
 }
 
 /// Most results kept.
-const MOST: usize = 14;
+const MOST: usize = 60;
 /// Where a file stands against an app that matches as well.
 const PAGE_AFTER: u32 = 2;
 const FILE_AFTER: u32 = 4;
-/// Files of one name shown at most.
+/// Files of one name before the others; the rest of them come last.
 const SAME_NAME: usize = 2;
+const SAME_AFTER: u32 = 100;
+/// How much later files of programs come than the person's own.
+const NOISY_AFTER: u32 = 30;
 
 /// How well `name` answers `query`, lower being better; `None`: not at all.
 pub fn score(name: &str, query: &str) -> Option<u32> {
-    let (name, query) = (name.to_lowercase(), query.trim().to_lowercase());
+    let (name, query) = (names::fold(name), names::fold(query.trim()));
     if query.is_empty() {
         return None;
     }
@@ -246,7 +250,7 @@ fn local_page(lang: Lang, query: &str) -> Option<&'static str> {
 }
 
 /// The results for `query`, the best first. `files` are paths that already
-/// match, the newest first.
+/// match, the best first.
 pub fn rank(apps: &[AppItem], files: &[String], query: &str) -> Vec<Found> {
     rank_in(apps, files, query, crate::i18n::current())
 }
@@ -276,11 +280,13 @@ fn rank_in(apps: &[AppItem], files: &[String], query: &str, lang: Lang) -> Vec<F
         let times = seen.entry(name.to_lowercase()).or_default();
         *times += 1;
         // A file's whole name is no better than the start of an app's.
-        let s = score(name, query).unwrap_or(40).max(10);
-        (*times <= SAME_NAME).then(|| (s + FILE_AFTER, Found { name: name.into(), detail: short_folder(dir), target: Target::File(path.clone()) }))
+        let s = score(name, query).unwrap_or(40).max(10)
+            + if *times > SAME_NAME { SAME_AFTER } else { 0 }
+            + if names::noisy(dir) { NOISY_AFTER } else { 0 };
+        Some((s + FILE_AFTER, Found { name: name.into(), detail: short_folder(dir), target: Target::File(path.clone()) }))
     });
     let mut all: Vec<(u32, Found)> = of_apps.chain(of_pages).chain(of_files).collect();
-    // Equals keep their order (files: the newest first).
+    // Equals keep their order.
     all.sort_by_key(|(s, _)| *s);
     let web = Found { name: trf("Search the web for “{}”", &[&query]), detail: String::new(), target: Target::Web(query.into()) };
     let answer = calc::eval(query).map(|v| Found { name: format!("= {}", calc::shown(v)), detail: k!("Copy").into(), target: Target::Answer(calc::shown(v)) });
@@ -333,7 +339,10 @@ mod tests {
         let files: Vec<String> = (0..20).map(|i| format!("D:\\{i}\\Bluetooth")).collect();
         let r = rank(&[], &files, "bluetooth");
         assert_eq!(r[0].target, Target::Page("ms-settings:bluetooth"));
-        assert_eq!(r.iter().filter(|f| f.name == "Bluetooth").count(), 2);
+        // All of them can still be reached, further down.
+        assert_eq!(r.iter().filter(|f| f.detail.starts_with("D:")).count(), 20);
+        let other = [files.clone(), vec!["D:\\a\\my bluetooth.txt".into()]].concat();
+        assert!(rank(&[], &other, "bluetooth").iter().position(|f| f.name == "my bluetooth.txt") < Some(5));
     }
 
     #[test]
@@ -355,7 +364,7 @@ mod tests {
     #[test]
     fn nothing_typed_finds_nothing_and_long_lists_are_cut() {
         assert!(rank(&[app("Paint")], &[], " ").is_empty());
-        let many: Vec<AppItem> = (0..40).map(|i| app(&format!("Paint {i}"))).collect();
+        let many: Vec<AppItem> = (0..90).map(|i| app(&format!("Paint {i}"))).collect();
         assert_eq!(rank(&many, &[], "paint").len(), MOST + 1);
     }
 

@@ -49,7 +49,13 @@ Brightness	Brilho
 Built-in screen	Tela integrada
 Click	Clique
 Ctrl+Shift+Space	Ctrl+Shift+Espaço
+Focus	Foco
+Focus can't be changed on this Windows build	Não é possível mudar o foco nesta versão do Windows
+Focus is off	Foco desativado
+Focus is on	Foco ativado
 Hover	Passar o ponteiro
+Notifications show up again	As notificações voltam a aparecer
+Notifications wait in their tab	As notificações esperam na aba delas
 Open island	Abrir a ilha
 Open island key	Tecla para abrir a ilha
 Opens or closes the island from any app	Abre ou fecha a ilha a partir de qualquer aplicativo
@@ -531,6 +537,8 @@ Try again	Tentar novamente
 Try another word, or another tab	Tente outra palavra ou outra guia
 Turn auto-hide off	Desativar ocultar automaticamente
 Turn auto-hide on	Ativar ocultar automaticamente
+Turn focus off	Desativar o foco
+Turn focus on	Ativar o foco
 Turn on location for desktop apps to see networks	Ative a localização para aplicativos da área de trabalho para ver redes
 Turn on the color filter shortcut in Settings once	Ative o atalho do filtro de cor nas Configurações uma vez
 Type your town to see it here	Digite sua cidade para vê-la aqui

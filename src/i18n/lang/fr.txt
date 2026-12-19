@@ -49,7 +49,13 @@ Brightness	Luminosité
 Built-in screen	Écran intégré
 Click	Cliquer
 Ctrl+Shift+Space	Ctrl+Maj+Espace
+Focus	Concentration
+Focus can't be changed on this Windows build	Impossible de modifier la concentration sur cette build de Windows
+Focus is off	Concentration désactivée
+Focus is on	Concentration activée
 Hover	Survoler
+Notifications show up again	Les notifications s'affichent de nouveau
+Notifications wait in their tab	Les notifications attendent dans leur onglet
 Open island	Ouvrir l'îlot
 Open island key	Touche d'ouverture de l'îlot
 Opens or closes the island from any app	Ouvre ou ferme l'îlot depuis n'importe quelle application
@@ -531,6 +537,8 @@ Try again	Réessayer
 Try another word, or another tab	Essayez un autre mot ou un autre onglet
 Turn auto-hide off	Désactiver le masquage auto
 Turn auto-hide on	Activer le masquage auto
+Turn focus off	Désactiver la concentration
+Turn focus on	Activer la concentration
 Turn on location for desktop apps to see networks	Activez la localisation pour les applications de bureau afin de voir les réseaux
 Turn on the color filter shortcut in Settings once	Activez une fois le raccourci des filtres de couleur dans Paramètres
 Type your town to see it here	Saisissez votre ville pour l'afficher ici

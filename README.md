@@ -112,15 +112,28 @@ in **Settings, General**.
 
 | | |
 |---|---|
-| **Music**: whatever plays on your PC, with a seek bar, volume and, if you like, synced lyrics. The closed island can show the time beside the music.<br>![Music](docs/pictures/music.png) | **Search** (Alt+Space): apps, settings and files. With nothing typed, the last 10 things you opened.<br>![Search](docs/pictures/search.png) |
+| **Music**: whatever plays on your PC, with a seek bar, volume and, if you like, synced lyrics. The closed island can show the time beside the music.<br>![Music](docs/pictures/music.png) | **Search** (Alt+Space): apps, settings, and files and folders on all your drives. With nothing typed, the last 10 things you opened.<br>![Search](docs/pictures/search.png) |
 | **AI**: ChatGPT, Claude, Gemini and others, one click away in your browser.<br>![AI](docs/pictures/ai.png) | **Calendar**: the month, and reminders. Write "call mum 6pm", and the island tells you then.<br>![Calendar](docs/pictures/calendar.png) |
 | **Notes**: write something down. It is saved by itself.<br>![Notes](docs/pictures/notes.png) | **File shelf**: drop files on the island, go to another folder or app, and drag them out again.<br>![File shelf](docs/pictures/shelf.png) |
 | **Widgets**: weather, your drives and a timer.<br>![Widgets](docs/pictures/widgets.png) | **Wallpapers**: sections such as Calm, Nature and Space, cut to your screen. "Daily" brings a new one every day.<br>![Wallpapers](docs/pictures/wallpapers.png) |
 | **Tools**: screenshots, and files into other formats.<br>![Tools](docs/pictures/tools.png) | **Task Manager**: what your PC is doing, and an ✕ to end an app.<br>![Task Manager](docs/pictures/taskmgr.png) |
 | **Screen time**: how long you used each app, today and in the last 7 days.<br>![Screen time](docs/pictures/screentime.png) | **Clipboard**: what you copied, to paste, pin, search or drag out.<br>![Clipboard](docs/pictures/clipboard.png) |
-| **Notifications**: the same ones as in Windows' notification centre. A small count on the closed island says how many are new; click one to open its app, or swipe it aside.<br>![Notifications](docs/pictures/notifications.png) | **Quick Controls**: volume, brightness, Wi-Fi, Bluetooth, night light and more.<br>![Quick Controls](docs/pictures/controls.png) |
+| **Notifications**: the same ones as in Windows' notification centre. A small count on the closed island says how many are new; click one to open its app, or swipe it aside.<br>![Notifications](docs/pictures/notifications.png) | **Quick Controls**: volume, brightness, Wi-Fi, Bluetooth, Focus, night light and more.<br>![Quick Controls](docs/pictures/controls.png) |
 
 **Todo**: tasks to tick off. Write "pay rent friday" and it gets that day; overdue ones turn red, and done ones fold away under "3 done".
+
+**Focus**: no notification pops up, on the island or from Windows. They wait in
+the Notifications tab. Switch it in Quick Controls, or with a right-click on the
+tray icon or the dock. It is the same switch as Windows' "Do not disturb", so
+apps you gave priority in Windows still show Windows' own banner. Reminders and
+the timer still come. A struck-out bell on the closed island says it is on.
+
+**Finding files**: type any part of a name, in any order, with or without
+accents; a word can also be a folder's name ("train readme"), and "*.pdf" works.
+Search reads the names on your drives itself, as Windows' index leaves many
+folders out. The first time takes some seconds. Not looked into: Windows' own
+folder, the recycle bin, and what programs make by the thousand, such as
+`node_modules`.
 
 **Popups**: volume, brightness, microphone, Caps Lock, Bluetooth devices,
 reminders and new notifications show in the island for a moment. A Wi-Fi
@@ -305,6 +318,7 @@ the Store has a folder of its own, which **Settings, Data & about** opens.
 | Screenshots, until you delete them | `screenshots\` |
 | Wallpapers you picked, and a copy of your own one | `wallpapers\` |
 | The last things opened from Search | `search.json` |
+| The names of the files and folders on your drives, not what is in them | `files.idx` |
 | Notes | `notes.json` |
 | Reminders, until a week after their time | `reminders.json` |
 | The links of the calendars you follow, always encrypted (their events are not kept) | `calendars.json` |

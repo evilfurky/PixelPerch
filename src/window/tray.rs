@@ -16,6 +16,7 @@ use crate::events::WM_APP_TRAY;
 pub enum TrayCommand {
     OpenSettings,
     TogglePause,
+    ToggleFocus,
     Restart,
     Quit,
     /// Turn our taskbar off and give Windows' back.
@@ -30,15 +31,17 @@ const ID_RESTART: u32 = 3;
 const ID_QUIT: u32 = 4;
 const ID_SHOW_TASKBAR: u32 = 5;
 const ID_UPDATE: u32 = 6;
+const ID_FOCUS: u32 = 7;
 /// A separator line in `menu_items`.
 const SEPARATOR: u32 = 0;
 
 /// The menu's entries, top to bottom: (command id, label); id 0 is a
 /// separator. "Show Windows taskbar" appears only while our bar replaces it,
 /// "Install update" only when there is one.
-pub fn menu_items(paused: bool, taskbar: bool, update: bool) -> Vec<(u32, &'static str)> {
+pub fn menu_items(paused: bool, focus: bool, taskbar: bool, update: bool) -> Vec<(u32, &'static str)> {
     let mut items = if update { vec![(ID_UPDATE, tr("Install update")), (SEPARATOR, "")] } else { Vec::new() };
     items.extend([(ID_SETTINGS, tr("Settings")), (ID_PAUSE, if paused { tr("Show notch") } else { tr("Pause notch") })]);
+    items.push((ID_FOCUS, if focus { tr("Turn focus off") } else { tr("Turn focus on") }));
     if taskbar {
         items.push((ID_SHOW_TASKBAR, tr("Show Windows taskbar")));
     }
@@ -114,7 +117,7 @@ impl Tray {
         theme_menus(dark);
         unsafe {
             let menu = CreatePopupMenu().ok()?;
-            for (id, label) in menu_items(paused, taskbar, update) {
+            for (id, label) in menu_items(paused, crate::focus::on(), taskbar, update) {
                 if id == SEPARATOR {
                     let _ = AppendMenuW(menu, MF_SEPARATOR, 0, None);
                 } else {
@@ -139,6 +142,7 @@ impl Tray {
             match cmd.0 as u32 {
                 ID_SETTINGS => Some(TrayCommand::OpenSettings),
                 ID_PAUSE => Some(TrayCommand::TogglePause),
+                ID_FOCUS => Some(TrayCommand::ToggleFocus),
                 ID_RESTART => Some(TrayCommand::Restart),
                 ID_QUIT => Some(TrayCommand::Quit),
                 ID_SHOW_TASKBAR => Some(TrayCommand::ShowWindowsTaskbar),
@@ -195,10 +199,12 @@ mod tests {
 
     #[test]
     fn app_menu_offers_show_windows_taskbar_only_with_the_bar_on() {
-        assert!(menu_items(false, true, false).iter().any(|(_, s)| *s == "Show Windows taskbar"));
-        assert!(!menu_items(false, false, false).iter().any(|(_, s)| *s == "Show Windows taskbar"));
-        assert!(menu_items(true, false, false).iter().any(|(_, s)| *s == "Show notch"));
-        let has = |update| menu_items(false, false, update).iter().any(|(_, s)| *s == "Install update");
+        assert!(menu_items(false, false, true, false).iter().any(|(_, s)| *s == "Show Windows taskbar"));
+        assert!(!menu_items(false, false, false, false).iter().any(|(_, s)| *s == "Show Windows taskbar"));
+        assert!(menu_items(true, false, false, false).iter().any(|(_, s)| *s == "Show notch"));
+        let has = |update| menu_items(false, false, false, update).iter().any(|(_, s)| *s == "Install update");
         assert!(has(true) && !has(false));
+        let says = |focus| menu_items(false, focus, false, false).iter().any(|(_, s)| *s == "Turn focus off");
+        assert!(says(true) && !says(false));
     }
 }

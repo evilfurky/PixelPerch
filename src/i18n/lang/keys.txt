@@ -159,6 +159,10 @@ Fit
 Fitted to its apps, or along the whole edge like Windows' taskbar
 Floating
 Floating shape only
+Focus
+Focus can't be changed on this Windows build
+Focus is off
+Focus is on
 Fog
 Folder
 Folder with 1 item
@@ -359,6 +363,8 @@ Notifications aren't set up: {}. You can do it later in the Notifications tab.
 Notifications couldn't be set up: {}
 Notifications in the island
 Notifications need your permission
+Notifications show up again
+Notifications wait in their tab
 Notifications: not set up yet: see the Notifications tab
 Notifications: set up
 Ocean
@@ -601,6 +607,8 @@ Try again
 Try another word, or another tab
 Turn auto-hide off
 Turn auto-hide on
+Turn focus off
+Turn focus on
 Turn off an app's banners in Windows to see it only here
 Turn on location for desktop apps to see networks
 Turn on the color filter shortcut in Settings once

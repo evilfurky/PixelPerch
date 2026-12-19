@@ -49,7 +49,13 @@ Brightness	Яркость
 Built-in screen	Встроенный экран
 Click	Клик
 Ctrl+Shift+Space	Ctrl+Shift+Пробел
+Focus	Фокусировка
+Focus can't be changed on this Windows build	В этой сборке Windows нельзя изменить фокусировку
+Focus is off	Фокусировка выключена
+Focus is on	Фокусировка включена
 Hover	Наведение
+Notifications show up again	Уведомления снова появляются
+Notifications wait in their tab	Уведомления ждут на своей вкладке
 Open island	Открыть остров
 Open island key	Клавиша открытия острова
 Opens or closes the island from any app	Открывает или закрывает остров из любого приложения
@@ -531,6 +537,8 @@ Try again	Повторить
 Try another word, or another tab	Попробуйте другое слово или другую вкладку
 Turn auto-hide off	Выключить автоскрытие
 Turn auto-hide on	Включить автоскрытие
+Turn focus off	Выключить фокусировку
+Turn focus on	Включить фокусировку
 Turn on location for desktop apps to see networks	Включите доступ к расположению для классических приложений, чтобы видеть сети
 Turn on the color filter shortcut in Settings once	Один раз включите сочетание клавиш для цветовых фильтров в Параметрах
 Type your town to see it here	Введите свой город, чтобы видеть погоду здесь

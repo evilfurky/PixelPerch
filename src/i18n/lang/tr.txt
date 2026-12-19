@@ -50,7 +50,13 @@ Brightness	Parlaklık
 Built-in screen	Dahili ekran
 Click	Tıkla
 Ctrl+Shift+Space	Ctrl+Shift+Space
+Focus	Odak
+Focus can't be changed on this Windows build	Bu Windows derlemesinde odak değiştirilemez
+Focus is off	Odak kapalı
+Focus is on	Odak açık
 Hover	Üzerine gelme
+Notifications show up again	Bildirimler yeniden gösterilir
+Notifications wait in their tab	Bildirimler kendi sekmesinde bekler
 Open island	Adayı aç
 Open island key	Ada açma tuşu
 Opens or closes the island from any app	Herhangi bir uygulamadan adayı açar veya kapatır
@@ -510,6 +516,8 @@ The Windows logo in your accent colour, or in Windows' blue	Vurgu renginizde vey
 The closed island stays a thin line; hover it to see the music	Kapalıyken ince bir çizgi görünür. Müzik bilgileri için işaretçiyi üzerine getirin
 Song title on the closed island	Kapalı adada şarkı adı
 Themes without an accent of their own use it, and follow when it changes	Kendi vurgusu olmayan temalar bunu kullanır ve değişince onu izler
+Turn focus off	Odağı kapat
+Turn focus on	Odağı aç
 Wider while music plays, with the title and artist beside the cover	Müzik çalarken daha geniş; kapağın yanında şarkı adı ve sanatçı
 The dock sits in the middle of this edge	Dock bu kenarın ortasında durur
 The last ones show here	Son ekran görüntüleri burada görünür

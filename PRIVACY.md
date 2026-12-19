@@ -21,6 +21,7 @@ PC.
 | Files you put on the shelf | to drag them out again | only where they are, not the files |
 | Screenshots you take, wallpapers you pick | to show and use them | until you delete them |
 | The last things you opened from Search | to offer them again | the last 10 |
+| The names of files and folders on your drives (not in the Store's copy, which reads them each time) | to find them in Search | only names and dates, never what is in them |
 
 All of it is in the app's own data folder on your PC, and so are your settings,
 with the place you typed for the weather.

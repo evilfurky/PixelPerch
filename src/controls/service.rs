@@ -41,6 +41,7 @@ pub enum ControlAction {
     Bluetooth(bool),
     Airplane(bool),
     NightLight(bool),
+    Focus(bool),
     Hotspot(bool),
     Nearby(bool),
     EnergySaver(bool),
@@ -91,6 +92,7 @@ pub struct ControlsState {
     pub energy_saver: Option<bool>,
     pub live_captions: bool,
     pub night_light: Option<bool>,
+    pub focus: Option<bool>,
     pub hotspot: Option<bool>,
     pub nearby: Option<bool>,
     /// (percent, charging); None on a PC without a battery.
@@ -121,7 +123,7 @@ pub fn coalesce(actions: Vec<ControlAction>) -> Vec<ControlAction> {
         let same = |b: &A| discriminant(&a) == discriminant(b);
         let switch = matches!(
             a,
-            A::SpeakerMute(_) | A::MicMute(_) | A::Wifi(_) | A::Bluetooth(_) | A::Airplane(_) | A::NightLight(_)
+            A::SpeakerMute(_) | A::MicMute(_) | A::Wifi(_) | A::Bluetooth(_) | A::Airplane(_) | A::NightLight(_) | A::Focus(_)
                 | A::Hotspot(_) | A::Nearby(_) | A::EnergySaver(_) | A::LiveCaptions(_)
         );
         if let A::AppVolume(key, _) = &a {
@@ -470,6 +472,7 @@ fn apply(d: &mut Devices, a: &ControlAction) -> Result<(), String> {
             until(k!("Airplane mode"), *on, radios::airplane)
         }
         ControlAction::NightLight(on) => nightlight::set(*on),
+        ControlAction::Focus(on) => crate::focus::set(*on),
         ControlAction::Hotspot(on) => network::set_hotspot(*on),
         ControlAction::Nearby(on) => system::set_nearby(*on),
         ControlAction::EnergySaver(on) => set_energy_saver(*on),
@@ -584,6 +587,7 @@ fn read(d: &mut Devices, answered: u64, error: Option<String>) -> ControlsState 
         energy_saver: system::energy_saver(),
         live_captions: system::live_captions(&mut d.procs),
         night_light: nightlight::read(),
+        focus: crate::focus::read(),
         hotspot: network::hotspot(),
         nearby: system::nearby(),
         battery: system::battery(),

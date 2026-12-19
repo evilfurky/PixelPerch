@@ -79,7 +79,7 @@ comments and order stay.
 | `taskbar/` | the dock |
 | `settings/` | the Settings window |
 | `setup/`, `update/` | installing, package identity, removing; updates |
-| `kept.rs`, `net.rs`, `log.rs`, `support.rs`, `autostart.rs` | small files in `data\`, web requests, debug output (never to disk), "this PC doesn't have that", starting with Windows |
+| `focus.rs`, `kept.rs`, `net.rs`, `log.rs`, `support.rs`, `autostart.rs` | holding notifications back, small files in `data\`, web requests, debug output (never to disk), "this PC doesn't have that", starting with Windows |
 
 Every file starts with a `//!` comment saying what it is for. Read that first.
 
@@ -373,6 +373,18 @@ When trying things in the running app on somebody's PC:
   first Wi-Fi list wait until the user answered its question about location. So
   lists are read on threads of their own, a switch is waited for (`until`), and
   the panel skips states from before its last click (`is_old`).
+
+## Finding files and Focus
+
+`search/names.rs` reads the names on all fixed drives itself (over a million in
+2 to 8 seconds), because Windows' index leaves out many folders. It reads again
+each time Search opens, keeps the list in `data\files.idx`, and lets go of the
+memory 30 seconds after Search closes. While it reads, Windows' index
+(`search/index.rs`) helps out. Left out: `CLOSED` and `is_closed`.
+
+`focus.rs` switches Windows' Do not disturb through an undocumented COM object.
+Windows loses the second of two fast switches, after saying yes to it: `set`
+waits and looks again. Out of process, so never on the UI thread.
 
 ## Calendars by link
 

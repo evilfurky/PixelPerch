@@ -35,6 +35,7 @@ pub enum TileId {
     EnergySaver,
     LiveCaptions,
     NightLight,
+    Focus,
     Hotspot,
     Nearby,
     Cast,
@@ -377,7 +378,8 @@ fn switch(v: Option<bool>) -> TileState {
     }
 }
 
-/// The tiles in Windows' order (Microphone last), as the state shows them.
+/// The tiles in Windows' order (Microphone last), as the state shows them;
+/// Focus is on the first page, as it is switched often.
 pub fn tiles(st: &ControlsState) -> Vec<TileSpec> {
     let t = |id, glyph, label: &str, state, kind| TileSpec { id, glyph, label: label.to_string(), state, kind };
     let wifi_label = st.wifi_name.as_deref().filter(|_| st.wifi == Some(true)).unwrap_or(tr("Wi-Fi"));
@@ -389,6 +391,7 @@ pub fn tiles(st: &ControlsState) -> Vec<TileSpec> {
         t(TileId::Wifi, '\u{E701}', wifi_label, switch(st.wifi), TileKind::Split),
         t(TileId::Bluetooth, '\u{E702}', &bluetooth::tile_label(st.bluetooth, st.bt_connected.as_ref(), tr("Bluetooth")), switch(st.bluetooth), TileKind::Split),
         t(TileId::Airplane, '\u{E709}', tr("Airplane mode"), switch(st.airplane), TileKind::Switch),
+        t(TileId::Focus, crate::app::GLYPH_BELL_OFF, tr("Focus"), switch(st.focus), TileKind::Switch),
         t(TileId::Accessibility, '\u{E776}', tr("Accessibility"), TileState::Off, TileKind::Open(true)),
         t(TileId::EnergySaver, '\u{EC0A}', tr("Energy saver"), switch(st.energy_saver), TileKind::Switch),
         t(TileId::LiveCaptions, '\u{ED1E}', tr("Live captions"), switch(Some(st.live_captions)), TileKind::Switch),
@@ -419,6 +422,7 @@ fn flip(st: &mut ControlsState, id: TileId) -> Option<ControlAction> {
         TileId::Bluetooth => ControlAction::Bluetooth(toggle(&mut st.bluetooth)?),
         TileId::Airplane => ControlAction::Airplane(toggle(&mut st.airplane)?),
         TileId::NightLight => ControlAction::NightLight(toggle(&mut st.night_light)?),
+        TileId::Focus => ControlAction::Focus(toggle(&mut st.focus)?),
         TileId::Hotspot => ControlAction::Hotspot(toggle(&mut st.hotspot)?),
         TileId::Nearby => ControlAction::Nearby(toggle(&mut st.nearby)?),
         TileId::EnergySaver => ControlAction::EnergySaver(toggle(&mut st.energy_saver)?),
@@ -1397,7 +1401,7 @@ mod tests {
     }
 
     #[test]
-    fn tiles_follow_windows_order_on_two_pages_without_power_mode() {
+    fn tiles_follow_windows_order_without_power_mode() {
         let t = tiles(&state());
         let ids: Vec<TileId> = t.iter().map(|t| t.id).collect();
         assert_eq!(
@@ -1406,6 +1410,7 @@ mod tests {
                 TileId::Wifi,
                 TileId::Bluetooth,
                 TileId::Airplane,
+                TileId::Focus,
                 TileId::Accessibility,
                 TileId::EnergySaver,
                 TileId::LiveCaptions,
@@ -1417,7 +1422,7 @@ mod tests {
                 TileId::Mic,
             ]
         );
-        assert_eq!(pages(t.len()), 2);
+        assert_eq!(pages(t.len()), 3);
     }
 
     #[test]
@@ -1431,7 +1436,7 @@ mod tests {
     #[test]
     fn missing_hardware_is_greyed_and_a_flip_does_nothing() {
         let mut st = state();
-        assert_eq!(tiles(&st)[7].state, TileState::Missing);
+        assert_eq!(tiles(&st)[8].state, TileState::Missing);
         assert_eq!(flip(&mut st, TileId::Hotspot), None);
         assert_eq!(flip(&mut st, TileId::Bluetooth), Some(ControlAction::Bluetooth(true)));
         assert_eq!(st.bluetooth, Some(true));
@@ -1499,7 +1504,7 @@ mod tests {
     #[test]
     fn energy_saver_is_a_switch_that_flips_in_place_not_a_settings_link() {
         let mut st = ControlsState { energy_saver: Some(false), ..state() };
-        assert_eq!(tiles(&st)[4].kind, TileKind::Switch);
+        assert_eq!(tiles(&st)[5].kind, TileKind::Switch);
         assert_eq!(flip(&mut st, TileId::EnergySaver), Some(ControlAction::EnergySaver(true)));
         assert_eq!(st.energy_saver, Some(true));
     }
@@ -1532,6 +1537,7 @@ mod tests {
             airplane: Some(false),
             energy_saver: Some(false),
             night_light: Some(true),
+            focus: Some(true),
             hotspot: Some(false),
             nearby: Some(false),
             battery: Some((84, false)),

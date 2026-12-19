@@ -49,7 +49,13 @@ Brightness	亮度
 Built-in screen	内置屏幕
 Click	点击
 Ctrl+Shift+Space	Ctrl+Shift+Space
+Focus	专注
+Focus can't be changed on this Windows build	此 Windows 版本无法更改专注
+Focus is off	专注已关闭
+Focus is on	专注已开启
 Hover	悬停
+Notifications show up again	通知会重新显示
+Notifications wait in their tab	通知会留在通知标签页中
 Open island	打开岛屿
 Open island key	打开岛屿的按键
 Opens or closes the island from any app	从任何应用程序打开或关闭岛屿
@@ -531,6 +537,8 @@ Try again	重试
 Try another word, or another tab	换个词，或换个标签页试试
 Turn auto-hide off	关闭自动隐藏
 Turn auto-hide on	开启自动隐藏
+Turn focus off	关闭专注
+Turn focus on	开启专注
 Turn on location for desktop apps to see networks	开启桌面应用的位置访问权限以查看网络
 Turn on the color filter shortcut in Settings once	请先在设置中开启一次颜色滤镜快捷键
 Type your town to see it here	输入你所在的城镇即可在此显示

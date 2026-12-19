@@ -76,7 +76,8 @@ const TIMER_PREVIEW: usize = 8;
 const TIMER_SHOT: usize = 9;
 const SHOT_WAIT_MS: u32 = 450;
 const GLYPH_UPDATE: char = '\u{E896}';
-const GLYPH_BELL_OFF: char = '\u{E7ED}';
+const GLYPH_BELL: char = '\u{EA8F}';
+pub const GLYPH_BELL_OFF: char = '\u{E7ED}';
 /// Windows have settled after another one came to the front.
 const TIMER_SETTLE: usize = 11;
 const SETTLE_MS: u32 = 400;
@@ -328,6 +329,17 @@ fn strip_badge_style() -> TextStyle {
     TextStyle { size: STRIP_BADGE_TEXT, weight: 700, color: STRIP_BADGE_INK, align: Align::Center, ..TextStyle::default() }
 }
 
+/// What the closed island says beside the time. In focus a struck-out bell
+/// takes the place of the unread count: a number going up is a notification
+/// too.
+fn strip_indicators(panels: &[Box<dyn Panel>], theme: &crate::config::Theme) -> Vec<crate::panels::StripIndicator> {
+    let focus = crate::focus::on();
+    let bell = focus.then(|| crate::panels::StripIndicator { glyph: GLYPH_BELL_OFF, color: theme.subtext, badge: None });
+    let rest = panels.iter().filter(|p| !(focus && p.id() == PanelId::Notifications)).filter_map(|p| p.strip_indicator());
+    // A reminder that was missed comes first.
+    rest.chain(bell).collect()
+}
+
 /// How wide an indicator is drawn: `glyph_w` for a glyph, else its badge.
 fn indicator_width(p: &mut Painter, ind: &crate::panels::StripIndicator, glyph_w: f32) -> f32 {
     match &ind.badge {
@@ -567,6 +579,7 @@ impl App {
         if let Err(e) = crate::clipboard::watch::listen(hwnd) {
             log::debug(&format!("clipboard listener failed: {e}"));
         }
+        crate::focus::look(app.tx.clone());
         app.apply_autostart();
         app.look_at_wallpaper(false);
         match update::finish() {
@@ -1092,7 +1105,7 @@ impl App {
                     }
                 }
                 SizeClass::Idle => {
-                    let dot = panels.iter().find_map(|p| p.strip_indicator());
+                    let dot = strip_indicators(panels, &theme).into_iter().next();
                     draw_idle(p, full, &theme, dot, panels.iter().find_map(|p| p.countdown()), clock_scale);
                 }
                 SizeClass::Level | SizeClass::Popup if popup_kind.is_some() => {
@@ -1110,7 +1123,7 @@ impl App {
                         match live_middle(size, clock_on) {
                             LiveMiddle::Title => draw_live_title(p, live_title_area(full), l, &theme),
                             LiveMiddle::Clock => {
-                                let dot = panels.iter().find_map(|p| p.strip_indicator());
+                                let dot = strip_indicators(panels, &theme).into_iter().next();
                                 draw_idle(p, live_title_area(full), &theme, dot, panels.iter().find_map(|p| p.countdown()), 1.0);
                             }
                             LiveMiddle::Empty => {}
@@ -1120,7 +1133,7 @@ impl App {
                 // A popup on its way out has nothing left to show.
                 SizeClass::Level | SizeClass::Popup => {}
                 SizeClass::Collapsed | SizeClass::Music => {
-                    let indicators: Vec<_> = panels.iter().filter_map(|p| p.strip_indicator()).collect();
+                    let indicators = strip_indicators(panels, &theme);
                     let widths: Vec<f32> = indicators.iter().map(|i| indicator_width(p, i, 16.0).max(16.0)).collect();
                     let mut x = full.x + full.w - 14.0 - widths.iter().sum::<f32>();
                     for (ind, w) in indicators.iter().zip(widths) {
@@ -1362,6 +1375,8 @@ impl App {
             return;
         }
         self.with_active(|p, ctx| p.on_open(ctx));
+        // It may have been switched in Windows since.
+        crate::focus::look(self.tx.clone());
         self.redraw();
         self.look_at_wallpaper(false);
         let _ = self.visual.fade_content(1.0, FADE_IN_MS, FADE_IN_DELAY_MS);
@@ -1618,6 +1633,7 @@ impl App {
                 self.route_to_panels(&e);
             }
             AppEvent::ShowRequested => self.set_paused(false),
+            AppEvent::Focus(how) => self.on_focus(how),
             AppEvent::ConfigError(e) => {
                 log::debug(&format!("config.toml: {e}"));
                 self.push_popup(PopupKind::Error(e.to_string()));
@@ -1968,6 +1984,7 @@ impl App {
         match cmd {
             TrayCommand::OpenSettings => self.open_settings(),
             TrayCommand::TogglePause => self.set_paused(!self.paused),
+            TrayCommand::ToggleFocus => crate::focus::toggle(self.tx.clone()),
             TrayCommand::Restart => unsafe {
                 // Release the single-instance mutex so the new copy can start.
                 let _ = CloseHandle(self.mutex);
@@ -2003,11 +2020,22 @@ impl App {
             Status::Ready(o) => o.version.clone(),
             _ => String::new(),
         };
-        if update::note(s) {
+        if update::note(s) && !crate::focus::on() {
             self.note(GLYPH_UPDATE, tr("Update ready"), &trf("{}: open the island and click Update", &[&version]));
         }
         crate::settings::window::refresh();
         self.redraw();
+    }
+
+    /// Focus was switched from a menu (says how that went), or elsewhere.
+    fn on_focus(&mut self, how: Option<std::result::Result<(), String>>) {
+        self.redraw();
+        match how {
+            Some(Ok(())) if crate::focus::on() => self.note(GLYPH_BELL_OFF, tr("Focus is on"), tr("Notifications wait in their tab")),
+            Some(Ok(())) => self.note(GLYPH_BELL, tr("Focus is off"), tr("Notifications show up again")),
+            Some(Err(e)) => self.note(GLYPH_BELL_OFF, tr("Focus"), tr(&e)),
+            None => {}
+        }
     }
 
     /// Notifications were set up, or not.

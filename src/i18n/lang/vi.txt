@@ -48,7 +48,13 @@ Brightness	Độ sáng
 Built-in screen	Màn hình tích hợp
 Click	Nhấp
 Ctrl+Shift+Space	Ctrl+Shift+Space
+Focus	Tập trung
+Focus can't be changed on this Windows build	Không thể đổi chế độ tập trung trên bản dựng Windows này
+Focus is off	Đã tắt tập trung
+Focus is on	Đang bật tập trung
 Hover	Di chuột
+Notifications show up again	Thông báo hiện trở lại
+Notifications wait in their tab	Thông báo chờ trong thẻ của chúng
 Open island	Mở đảo
 Open island key	Phím mở đảo
 Opens or closes the island from any app	Mở hoặc đóng đảo từ bất kỳ ứng dụng nào
@@ -489,6 +495,8 @@ That time is over	Thời điểm đó đã qua
 The closed island stays a thin line; hover it to see the music	Island khi đóng chỉ là một đường mỏng; di chuột vào để xem nhạc
 Song title on the closed island	Tên bài hát trên đảo khi đóng
 Themes without an accent of their own use it, and follow when it changes	Giao diện không có màu nhấn riêng sẽ dùng màu này và đổi theo khi nó thay đổi
+Turn focus off	Tắt tập trung
+Turn focus on	Bật tập trung
 Wider while music plays, with the title and artist beside the cover	Rộng hơn khi phát nhạc, có tên bài và nghệ sĩ cạnh ảnh bìa
 The dock sits in the middle of this edge	Dock nằm ở giữa cạnh này
 The last ones show here	Ảnh chụp màn hình gần đây sẽ hiện ở đây

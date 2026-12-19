@@ -49,7 +49,13 @@ Brightness	Brillo
 Built-in screen	Pantalla integrada
 Click	Hacer clic
 Ctrl+Shift+Space	Ctrl+Mayús+Espacio
+Focus	Concentración
+Focus can't be changed on this Windows build	La concentración no se puede cambiar en esta compilación de Windows
+Focus is off	Concentración desactivada
+Focus is on	Concentración activada
 Hover	Pasar el puntero
+Notifications show up again	Las notificaciones vuelven a aparecer
+Notifications wait in their tab	Las notificaciones esperan en su pestaña
 Open island	Abrir isla
 Open island key	Tecla para abrir la isla
 Opens or closes the island from any app	Abre o cierra la isla desde cualquier aplicación
@@ -531,6 +537,8 @@ Try again	Reintentar
 Try another word, or another tab	Prueba otra palabra u otra pestaña
 Turn auto-hide off	Desactivar ocultación automática
 Turn auto-hide on	Activar ocultación automática
+Turn focus off	Desactivar concentración
+Turn focus on	Activar concentración
 Turn on location for desktop apps to see networks	Activa la ubicación para aplicaciones de escritorio para ver redes
 Turn on the color filter shortcut in Settings once	Activa una vez el método abreviado del filtro de color en Configuración
 Type your town to see it here	Escribe tu ciudad para verla aquí

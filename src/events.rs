@@ -85,6 +85,8 @@ pub enum AppEvent {
     TaskSample(crate::taskmgr::sampler::SystemSample),
     /// The Windows clipboard changed (read it on the UI thread).
     ClipboardChanged,
+    /// Focus was switched here (with how that went), or somewhere else.
+    Focus(Option<Result<(), String>>),
     /// Every notification Windows currently holds.
     Notifications(Vec<crate::notifications::store::NotifItem>),
     /// Whether Windows allowed reading notifications.

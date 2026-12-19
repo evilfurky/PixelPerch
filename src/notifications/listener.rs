@@ -127,6 +127,8 @@ fn serve(l: &UserNotificationListener, tx: &EventSender, rx: &Receiver<Cmd>, eve
             let h = digest(&items);
             if h != last {
                 last = h;
+                // Before the list: whether what is new in it may pop up.
+                crate::focus::read();
                 tx.send(AppEvent::Notifications(items));
             }
         }

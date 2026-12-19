@@ -49,7 +49,13 @@ Brightness	चमक
 Built-in screen	बिल्ट-इन स्क्रीन
 Click	क्लिक करें
 Ctrl+Shift+Space	Ctrl+Shift+Space
+Focus	फ़ोकस
+Focus can't be changed on this Windows build	इस Windows बिल्ड पर फ़ोकस नहीं बदला जा सकता
+Focus is off	फ़ोकस बंद है
+Focus is on	फ़ोकस चालू है
 Hover	होवर
+Notifications show up again	सूचनाएँ फिर से दिखेंगी
+Notifications wait in their tab	सूचनाएँ अपने टैब में रहेंगी
 Open island	आइलैंड खोलें
 Open island key	आइलैंड खोलने की कुंजी
 Opens or closes the island from any app	किसी भी ऐप से आइलैंड को खोलता या बंद करता है
@@ -531,6 +537,8 @@ Try again	फिर से प्रयास करें
 Try another word, or another tab	कोई दूसरा शब्द या दूसरा टैब आज़माएँ
 Turn auto-hide off	स्वतः छिपाना बंद करें
 Turn auto-hide on	स्वतः छिपाना चालू करें
+Turn focus off	फ़ोकस बंद करें
+Turn focus on	फ़ोकस चालू करें
 Turn on location for desktop apps to see networks	नेटवर्क देखने के लिए डेस्कटॉप ऐप्स के लिए स्थान चालू करें
 Turn on the color filter shortcut in Settings once	सेटिंग्स में एक बार रंग फ़िल्टर शॉर्टकट चालू करें
 Type your town to see it here	यहाँ देखने के लिए अपना शहर लिखें

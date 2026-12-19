@@ -49,7 +49,13 @@ Brightness	밝기
 Built-in screen	내장 화면
 Click	클릭
 Ctrl+Shift+Space	Ctrl+Shift+Space
+Focus	집중 모드
+Focus can't be changed on this Windows build	이 Windows 빌드에서는 집중 모드를 변경할 수 없습니다
+Focus is off	집중 모드 꺼짐
+Focus is on	집중 모드 켜짐
 Hover	마우스 올리기
+Notifications show up again	알림이 다시 표시됩니다
+Notifications wait in their tab	알림은 알림 탭에 모입니다
 Open island	아일랜드 열기
 Open island key	아일랜드 열기 키
 Opens or closes the island from any app	어떤 앱에서든 아일랜드를 열거나 닫습니다
@@ -531,6 +537,8 @@ Try again	다시 시도
 Try another word, or another tab	다른 단어나 다른 탭에서 찾아보세요
 Turn auto-hide off	자동 숨기기 끄기
 Turn auto-hide on	자동 숨기기 켜기
+Turn focus off	집중 모드 끄기
+Turn focus on	집중 모드 켜기
 Turn on location for desktop apps to see networks	네트워크를 보려면 데스크톱 앱의 위치 액세스를 켜세요
 Turn on the color filter shortcut in Settings once	설정에서 색 필터 바로 가기 키를 한 번 켜세요
 Type your town to see it here	지역을 입력하면 여기에 표시됩니다

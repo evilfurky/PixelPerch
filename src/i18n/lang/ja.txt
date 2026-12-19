@@ -49,7 +49,13 @@ Brightness	明るさ
 Built-in screen	内蔵ディスプレイ
 Click	クリック
 Ctrl+Shift+Space	Ctrl+Shift+Space
+Focus	集中モード
+Focus can't be changed on this Windows build	この Windows ビルドでは集中モードを変更できません
+Focus is off	集中モードはオフです
+Focus is on	集中モードはオンです
 Hover	ホバー
+Notifications show up again	通知がまた表示されます
+Notifications wait in their tab	通知は通知タブにたまります
 Open island	アイランドを開く
 Open island key	アイランドを開くキー
 Opens or closes the island from any app	どのアプリからでもアイランドを開閉します
@@ -531,6 +537,8 @@ Try again	再試行
 Try another word, or another tab	別の言葉か、別のタブで試してください
 Turn auto-hide off	自動的に隠すをオフ
 Turn auto-hide on	自動的に隠すをオン
+Turn focus off	集中モードをオフにする
+Turn focus on	集中モードをオンにする
 Turn on location for desktop apps to see networks	ネットワークを表示するには、デスクトップ アプリの位置情報をオンにしてください
 Turn on the color filter shortcut in Settings once	設定でカラー フィルターのショートカットを一度オンにしてください
 Type your town to see it here	市区町村を入力するとここに表示されます

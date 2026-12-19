@@ -163,7 +163,8 @@ impl NotifPanel {
         let items = &kept[..];
         let known: HashSet<u32> = self.store.items.iter().map(|i| i.id).collect();
         let fresh = new_popups(&known, items, &ctx.cfg.notifications.muted_apps, self.primed, &|i| banners.contains(&i.id));
-        if ctx.cfg.popups.notifications {
+        // In focus they wait in the list.
+        if ctx.cfg.popups.notifications && !crate::focus::on() {
             self.popups.extend(fresh.iter().map(|i| PopupKind::Notification { app: i.app.clone(), title: i.title.clone(), aumid: i.aumid.clone() }));
         }
         self.unread = unread_after(self.unread, fresh.len(), self.is_open);

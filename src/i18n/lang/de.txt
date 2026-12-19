@@ -49,7 +49,13 @@ Brightness	Helligkeit
 Built-in screen	Integrierter Bildschirm
 Click	Klicken
 Ctrl+Shift+Space	Strg+Umschalt+Leertaste
+Focus	Fokus
+Focus can't be changed on this Windows build	Fokus kann in diesem Windows-Build nicht geändert werden
+Focus is off	Fokus ist aus
+Focus is on	Fokus ist an
 Hover	Darüberfahren
+Notifications show up again	Benachrichtigungen erscheinen wieder
+Notifications wait in their tab	Benachrichtigungen warten in ihrem Tab
 Open island	Insel öffnen
 Open island key	Taste zum Öffnen der Insel
 Opens or closes the island from any app	Öffnet oder schließt die Insel aus jeder beliebigen App
@@ -531,6 +537,8 @@ Try again	Erneut versuchen
 Try another word, or another tab	Anderes Wort oder anderen Tab versuchen
 Turn auto-hide off	Automatisch ausblenden aus
 Turn auto-hide on	Automatisch ausblenden ein
+Turn focus off	Fokus ausschalten
+Turn focus on	Fokus einschalten
 Turn on location for desktop apps to see networks	Aktivieren Sie den Standort für Desktop-Apps, um Netzwerke zu sehen
 Turn on the color filter shortcut in Settings once	Aktivieren Sie einmalig die Tastenkombination für Farbfilter in den Einstellungen
 Type your town to see it here	Geben Sie Ihren Ort ein, um ihn hier zu sehen
