@@ -72,6 +72,8 @@ pub fn cover_of(windows: &[Seen], screen: RectI, dock: RectI, mode: BarHide, gam
 
 /// How many looks in a row must find the pointer away before the dock goes.
 const AWAY_LOOKS: u32 = 2;
+/// How many looks a dock stays out to show an app that flashes (5 s).
+const FLASH_LOOKS: u32 = 20;
 
 /// One dock's hiding.
 #[derive(Clone, Copy, PartialEq, Debug, Default)]
@@ -80,6 +82,8 @@ pub struct Hiding {
     /// Brought out over the window by the pointer.
     called: bool,
     away: u32,
+    /// Looks left to stay out for an app that flashes.
+    hold: u32,
     /// Start or Search is open: the dock is out with it, as Windows' own
     /// taskbar is, even over a game.
     panel: bool,
@@ -110,7 +114,7 @@ impl Hiding {
         if cover == self.cover {
             return self;
         }
-        Hiding { cover, called: cover == Cover::Window && busy, away: 0, ..self }
+        Hiding { cover, called: cover == Cover::Window && busy, away: 0, hold: 0, ..self }
     }
 
     /// Start or Search opened or closed. Closing it with the pointer on the
@@ -120,7 +124,7 @@ impl Hiding {
             return self;
         }
         let called = if open { self.called } else { self.cover == Cover::Window && busy };
-        Hiding { panel: open, called, away: 0, ..self }
+        Hiding { panel: open, called, away: 0, hold: 0, ..self }
     }
 
     /// The pointer pushed against the edge.
@@ -128,10 +132,17 @@ impl Hiding {
         Hiding { called: self.cover == Cover::Window, away: 0, ..self }
     }
 
+    /// An app on it flashes for attention: out for a moment over a window, as
+    /// nobody sees it on a tucked dock (#293). Never over a fullscreen app.
+    pub fn flash(self) -> Hiding {
+        let over = self.cover == Cover::Window;
+        Hiding { hold: if over { FLASH_LOOKS } else { 0 }, ..self.call() }
+    }
+
     /// A look at the pointer while the dock is out over a window.
     pub fn look(self, busy: bool) -> Hiding {
-        let away = if busy { 0 } else { self.away + 1 };
-        Hiding { away, called: self.called && away < AWAY_LOOKS, ..self }
+        let away = if busy || self.hold > 0 { 0 } else { self.away + 1 };
+        Hiding { away, hold: self.hold.saturating_sub(1), called: self.called && away < AWAY_LOOKS, ..self }
     }
 }
 
@@ -317,6 +328,28 @@ mod tests {
         assert_eq!((h.place(), h.call().place()), (Place::Gone, Place::Gone));
         // Back to a maximised window: tucked, not out.
         assert_eq!(h.set_cover(Cover::Window, false).place(), Place::Tucked);
+    }
+
+    #[test]
+    fn a_flashing_app_brings_a_tucked_dock_out_for_a_moment() {
+        let h = Hiding::default().set_cover(Cover::Window, false).flash();
+        assert_eq!((h.place(), h.watching()), (Place::Out, true));
+        // It stays for its time with the pointer elsewhere, then goes.
+        let held = (0..FLASH_LOOKS).fold(h, |h, _| h.look(false));
+        assert_eq!(held.place(), Place::Out);
+        assert_eq!((0..AWAY_LOOKS).fold(held, |h, _| h.look(false)).place(), Place::Tucked);
+        // The pointer on it keeps it after that.
+        assert_eq!((0..FLASH_LOOKS * 2).fold(h, |h, _| h.look(true)).place(), Place::Out);
+    }
+
+    #[test]
+    fn a_flashing_app_never_brings_the_dock_over_a_game_nor_moves_one_that_is_out() {
+        let game = Hiding::default().set_cover(Cover::Fullscreen, false);
+        assert_eq!(game.flash().place(), Place::Gone);
+        // Nor once the game is left for a maximised window.
+        assert_eq!(game.flash().set_cover(Cover::Window, false).place(), Place::Tucked);
+        let out = Hiding::default().flash();
+        assert_eq!((out.place(), out.watching()), (Place::Out, false));
     }
 
     #[test]

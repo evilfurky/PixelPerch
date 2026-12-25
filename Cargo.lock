@@ -237,7 +237,7 @@ checksum = "f120c8d5021b34abd2f2ffd7ee96687cbcd6c54a3e68d86b6169f4a5cd480ffe"
 
 [[package]]
 name = "pixelperch"
-version = "1.3.0"
+version = "1.4.0"
 dependencies = [
  "chrono",
  "chrono-tz",

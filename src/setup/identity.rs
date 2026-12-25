@@ -27,9 +27,26 @@ use windows::core::{Error, HRESULT, HSTRING, PCWSTR, Result, w};
 
 use crate::log;
 
-const PACKAGE: &[u8] = include_bytes!("../../package/pixelperch.msix");
-const CERTIFICATE: &[u8] = include_bytes!("../../package/pixelperch.cer");
-/// As in package\content\AppxManifest.xml.
+/// A package and the certificate it is signed with.
+struct Signed {
+    package: &'static [u8],
+    certificate: &'static [u8],
+}
+
+/// The one for this PC. Windows 10 and ARM have a certificate of their own,
+/// so that nobody on Windows 11 is asked for an administrator again.
+fn ours() -> &'static Signed {
+    #[cfg(target_arch = "aarch64")]
+    return &Signed { package: include_bytes!("../../package/pixelperch-arm64.msix"), certificate: include_bytes!("../../package/pixelperch-others.cer") };
+    #[cfg(not(target_arch = "aarch64"))]
+    if crate::winver::is_11() {
+        &Signed { package: include_bytes!("../../package/pixelperch.msix"), certificate: include_bytes!("../../package/pixelperch.cer") }
+    } else {
+        &Signed { package: include_bytes!("../../package/pixelperch-win10.msix"), certificate: include_bytes!("../../package/pixelperch-others.cer") }
+    }
+}
+
+/// As in package\content\AppxManifest.xml, the same for all.
 const NAME: &str = "PixelPerch.Personal";
 const PUBLISHER: &str = "CN=PixelPerch Dev";
 const VERSION: (u16, u16, u16, u16) = (1, 0, 2, 0);
@@ -72,7 +89,7 @@ impl Store {
 
     fn has_ours(&self) -> bool {
         unsafe {
-            let ours = CertCreateCertificateContext(X509_ASN_ENCODING, CERTIFICATE);
+            let ours = CertCreateCertificateContext(X509_ASN_ENCODING, ours().certificate);
             if ours.is_null() {
                 return false;
             }
@@ -118,7 +135,7 @@ pub fn trusted() -> bool {
 pub fn trust(on: bool) -> Result<()> {
     let s = Store::open(true)?;
     s.clear()?;
-    if on { unsafe { CertAddEncodedCertificateToStore(Some(s.0), X509_ASN_ENCODING, CERTIFICATE, CERT_STORE_ADD_REPLACE_EXISTING, None) } } else { Ok(()) }
+    if on { unsafe { CertAddEncodedCertificateToStore(Some(s.0), X509_ASN_ENCODING, ours().certificate, CERT_STORE_ADD_REPLACE_EXISTING, None) } } else { Ok(()) }
 }
 
 /// Runs this exe with `arg` as an administrator, and waits for it.
@@ -167,7 +184,7 @@ fn add(dir: &Path) -> Result<()> {
         PackageManager::new()?.RemovePackageAsync(&p.Id()?.FullName()?)?.join()?;
     }
     let file = std::env::temp_dir().join(format!("PixelPerch-{}.msix", std::process::id()));
-    std::fs::write(&file, PACKAGE).map_err(|e| Error::new(HRESULT(-1), e.to_string()))?;
+    std::fs::write(&file, ours().package).map_err(|e| Error::new(HRESULT(-1), e.to_string()))?;
     let uri = |p: &Path| Uri::CreateUri(&HSTRING::from(crate::tools::libre::address(p)));
     let done = (|| {
         let how = AddPackageOptions::new()?;
@@ -185,6 +202,25 @@ pub fn register(dir: &Path, ask: bool) -> Outcome {
     if crate::store::STORE || registered().iter().any(|p| is_current(p, dir)) {
         return Outcome::Done;
     }
+    give(dir, ask)
+}
+
+/// For the running app at `exe`, which has no identity. Being registered
+/// isn't enough then: the program may carry the setup's name (#253), or
+/// Windows has lost track of the package, so it is registered again.
+pub fn set_up(exe: &Path) -> Outcome {
+    if crate::store::STORE {
+        return Outcome::Done;
+    }
+    let dir = exe.parent().unwrap_or(exe);
+    match super::install::become_app(exe) {
+        Ok(true) => register(dir, true),
+        Ok(false) => give(dir, true),
+        Err(e) => Outcome::Failed(e),
+    }
+}
+
+fn give(dir: &Path, ask: bool) -> Outcome {
     if !trusted() {
         match ask.then(|| as_admin(super::TRUST)) {
             Some(Outcome::Done) => {}

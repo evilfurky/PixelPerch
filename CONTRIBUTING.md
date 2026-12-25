@@ -17,7 +17,7 @@ welcome.
 
 ## Building
 
-You need Windows 11, [Rust](https://rustup.rs) and the Visual Studio C++ build
+You need Windows 11 or 10, [Rust](https://rustup.rs) and the Visual Studio C++ build
 tools.
 
 ```powershell

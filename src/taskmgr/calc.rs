@@ -152,12 +152,23 @@ fn engine_type(instance: &str) -> Option<&str> {
 /// Sum processes sharing an engine, then take the busiest engine.
 /// An idle engine gives zero. No usable counters gives None.
 pub fn gpu_percent(instances: &[(String, f64)]) -> Option<f32> {
+    engines_percent(instances, |_| true)
+}
+
+/// `gpu_percent` over only the instances whose adapter's low LUID part
+/// `keep` accepts (None: the name names no adapter). An NPU's engines say
+/// `engtype_Compute`, like a GPU's compute engines — only the LUID tells
+/// them apart.
+pub fn engines_percent(instances: &[(String, f64)], keep: impl Fn(Option<u32>) -> bool) -> Option<f32> {
     let mut engines = HashMap::new();
     for (name, v) in instances {
         if !v.is_finite() || *v < 0.0 {
             continue;
         }
         if let Some(t) = engine_type(name) {
+            if !keep(adapter(name).map(|(_, low)| low)) {
+                continue;
+            }
             let engine = name.split_once("_phys_").map(|(_, tail)| tail);
             *engines.entry((adapter(name), engine.unwrap_or(t))).or_insert(0.0) += v;
         }
@@ -351,6 +362,24 @@ mod tests {
             ("pid_3_luid_0x0_0x1_phys_1_eng_1_engtype_Copy".into(), 40.0),
         ];
         assert_eq!(gpu_percent(&samples), Some(50.0));
+    }
+
+    #[test]
+    fn engines_of_other_adapters_can_be_left_out() {
+        let inst = [
+            ("pid_1_luid_0x0_0x1_phys_0_eng_0_engtype_3D".to_string(), 40.0),
+            ("pid_2_luid_0x0_0x9_phys_0_eng_0_engtype_Compute".to_string(), 70.0),
+        ];
+        let on_npu = |low: Option<u32>| low == Some(0x9);
+        let not_npu = |low: Option<u32>| low != Some(0x9);
+        assert_eq!(engines_percent(&inst, on_npu), Some(70.0));
+        assert_eq!(engines_percent(&inst, not_npu), Some(40.0));
+        // No adapter of that kind: no figure at all, and the GPU figure is untouched.
+        assert_eq!(engines_percent(&inst, |low| low == Some(0x55)), None);
+        assert_eq!(engines_percent(&inst, |_| true), gpu_percent(&inst));
+        // A name that names no adapter is never an NPU engine, but stays in the GPU figure.
+        assert_eq!(engines_percent(&[("x_engtype_3D".into(), 30.0)], on_npu), None);
+        assert_eq!(engines_percent(&[("x_engtype_3D".into(), 30.0)], not_npu), Some(30.0));
     }
 
     #[test]

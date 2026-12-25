@@ -41,6 +41,8 @@ pub const WM_APP_PINS: u32 = WM_APP + 13;
 pub const WM_APP_NET: u32 = WM_APP + 14;
 /// The display's next frame, while something glides (`ui::glide::Frames`).
 pub const WM_APP_FRAME: u32 = WM_APP + 15;
+/// Drawing failed because the graphics device is gone (#189).
+pub const WM_APP_GPU_LOST: u32 = WM_APP + 16;
 
 #[derive(Debug)]
 pub enum AppEvent {
@@ -68,6 +70,8 @@ pub enum AppEvent {
     Lyrics { key: (String, String), lines: Vec<crate::music::lyrics::LyricLine> },
     /// The weather at `place` (as the user typed it), or why there is none.
     Weather { place: String, answer: Result<crate::widgets::weather::Report, crate::widgets::weather::Trouble> },
+    /// What the places called `asked` are called in full, to choose from.
+    Places { asked: String, names: Vec<String> },
     /// The wait for this run of the timer is over.
     TimerEnded(u64),
     /// A reminder's time has come.

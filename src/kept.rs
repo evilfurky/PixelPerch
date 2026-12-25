@@ -17,6 +17,11 @@ const SEALED: &[u8] = b"sealed:";
 /// copy seals everything for this Windows account.
 pub fn write(file: &Path, bytes: Vec<u8>) -> io::Result<()> {
     let bytes = if STORE { sealed(&bytes).ok_or_else(|| io::Error::other("not encrypted"))? } else { bytes };
+    write_plain(file, &bytes)
+}
+
+/// The same, never sealed: for what other programs or PCs read too.
+pub fn write_plain(file: &Path, bytes: &[u8]) -> io::Result<()> {
     let mut new = file.as_os_str().to_owned();
     new.push(".tmp");
     std::fs::write(&new, bytes)?;

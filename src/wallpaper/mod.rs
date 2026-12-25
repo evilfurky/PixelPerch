@@ -9,7 +9,8 @@ pub mod panel;
 pub mod sources;
 
 use std::path::{Path, PathBuf};
-use std::sync::Mutex;
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
 use serde::{Deserialize, Serialize};
@@ -29,6 +30,9 @@ static JOB: Mutex<()> = Mutex::new(());
 /// Windows takes a moment to put a picture up (about 0.3 s here).
 const SETTLE: Duration = Duration::from_secs(10);
 const SETTLE_STEP: Duration = Duration::from_millis(50);
+
+/// Turning past the tab takes less, and then reads nothing.
+const OPEN_FIRST: Duration = Duration::from_millis(150);
 
 /// Copies of the user's own wallpaper start with this.
 const YOURS: &str = "yours-";
@@ -286,8 +290,14 @@ fn small_file(id: &str) -> PathBuf {
 }
 
 /// Fills a section: what is kept at once, then (with `refresh`) what is new.
-pub fn look(tx: EventSender, section: Section, refresh: bool) {
+/// `open` says whether the tab still is: pictures are only read for an open
+/// one, and not before it has been open for a moment.
+pub fn look(tx: EventSender, section: Section, refresh: bool, open: Arc<AtomicBool>) {
     net::spawn("wallpapers", move || {
+        std::thread::sleep(OPEN_FIRST);
+        if !refresh && !open.load(Ordering::Relaxed) {
+            return;
+        }
         let known: Listed = read_json(&list_file(section));
         send(&tx, News::Pictures(section, known.pictures.clone()));
         let kept: Kept = read_json("kept.json");
@@ -300,10 +310,10 @@ pub fn look(tx: EventSender, section: Section, refresh: bool) {
             Pick::Picture(_) => copy,
         };
         send(&tx, News::Current(now));
-        if let Some(path) = own {
+        if let Some(path) = own.filter(|_| open.load(Ordering::Relaxed)) {
             send_thumb(&tx, Pick::Yours, &path);
         }
-        for p in &known.pictures {
+        for p in known.pictures.iter().take_while(|_| open.load(Ordering::Relaxed)) {
             send_thumb(&tx, Pick::Picture(p.id.clone()), &small_file(&p.id));
         }
         if refresh {

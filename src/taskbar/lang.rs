@@ -12,7 +12,8 @@ use windows::Win32::UI::TextServices::{
     CLSID_TF_InputProcessorProfiles, ITfInputProcessorProfileMgr, TF_IPPMF_DONTCARECURRENTINPUTLANGUAGE, TF_IPPMF_FORSESSION, TF_PROFILETYPE_KEYBOARDLAYOUT,
 };
 use windows::Win32::UI::Input::KeyboardAndMouse::{GetKeyboardLayout, GetKeyboardLayoutList, HKL};
-use windows::Win32::UI::WindowsAndMessaging::{GetForegroundWindow, GetWindowThreadProcessId, PostMessageW, WM_INPUTLANGCHANGEREQUEST};
+use windows::Win32::UI::Input::Ime::ImmGetDefaultIMEWnd;
+use windows::Win32::UI::WindowsAndMessaging::{GetForegroundWindow, GetWindowThreadProcessId, PostMessageW, SMTO_ABORTIFHUNG, SendMessageTimeoutW, WM_IME_CONTROL, WM_INPUTLANGCHANGEREQUEST};
 use windows::Win32::UI::Shell::SHLoadIndirectString;
 use windows::core::{GUID, HSTRING, PCWSTR, PWSTR, Result};
 
@@ -81,6 +82,62 @@ pub fn current_hkl() -> isize {
 /// The language typed in the window in front.
 pub fn current() -> Option<LangLabel> {
     label(&locale_info(current_hkl(), LOCALE_SISO639LANGNAME2)?, &locale_info(current_hkl(), LOCALE_SISO3166CTRYNAME).unwrap_or_default())
+}
+
+/// What the input method in front types now (#274): its own letters or
+/// English, as Windows' taskbar shows it. `None` for a layout without one,
+/// or when the app in front can't be asked.
+pub fn ime_mode() -> Option<&'static str> {
+    const IMC_GETCONVERSIONMODE: usize = 1;
+    const IMC_GETOPENSTATUS: usize = 5;
+    let lang = lang_id(current_hkl());
+    if !types_with_ime(lang) {
+        return None;
+    }
+    // SAFETY: plain queries; a window that is gone or hangs only fails.
+    let ime = unsafe { ImmGetDefaultIMEWnd(GetForegroundWindow()) };
+    if ime.is_invalid() {
+        return None;
+    }
+    let ask = |what: usize| {
+        let mut got = 0usize;
+        let sent = unsafe { SendMessageTimeoutW(ime, WM_IME_CONTROL, WPARAM(what), LPARAM(0), SMTO_ABORTIFHUNG, IME_WAIT_MS, Some(&mut got)) };
+        (sent.0 != 0).then_some(got)
+    };
+    Some(mode_text(lang, ask(IMC_GETOPENSTATUS)? != 0, ask(IMC_GETCONVERSIONMODE)? as u32))
+}
+
+/// The longest the dock waits for the app in front to answer.
+const IME_WAIT_MS: u32 = 30;
+const CHINESE: u16 = 0x04;
+const JAPANESE: u16 = 0x11;
+const KOREAN: u16 = 0x12;
+
+/// Whether the language's keyboards type through an input method.
+pub fn types_with_ime(lang: u16) -> bool {
+    matches!(lang & 0x3FF, CHINESE | JAPANESE | KOREAN)
+}
+
+fn mode_text(lang: u16, open: bool, conversion: u32) -> &'static str {
+    const NATIVE: u32 = 1;
+    const KATAKANA: u32 = 2;
+    let native = open && conversion & NATIVE != 0;
+    match (lang & 0x3FF, native) {
+        (CHINESE, true) => "中",
+        (CHINESE, false) => "英",
+        (JAPANESE, true) if conversion & KATAKANA != 0 => "カ",
+        (JAPANESE, true) => "あ",
+        (KOREAN, true) => "가",
+        _ => "A",
+    }
+}
+
+/// The mode large, the language under it; either one alone stands alone.
+pub fn with_mode(label: Option<LangLabel>, mode: Option<&str>) -> Option<LangLabel> {
+    match mode {
+        Some(m) => Some(LangLabel { lang: m.into(), region: label.map(|l| l.lang).unwrap_or_default() }),
+        None => label,
+    }
 }
 
 /// Every installed layout, in Windows' order.
@@ -327,6 +384,23 @@ mod tests {
         assert_eq!(all[0].name, "English · Standard · 0409");
         assert_eq!(all[1].name, "English · French");
         assert_eq!(all[2].name, "English · Standard · F002");
+    }
+
+    #[test]
+    fn the_mode_of_an_input_method_is_one_sign() {
+        assert_eq!([mode_text(0x0804, true, 1025), mode_text(0x0804, true, 1024), mode_text(0x0404, false, 1)], ["中", "英", "英"]);
+        assert_eq!([mode_text(0x0411, true, 9), mode_text(0x0411, true, 11), mode_text(0x0411, false, 9)], ["あ", "カ", "A"]);
+        assert_eq!([mode_text(0x0412, true, 1), mode_text(0x0412, true, 0)], ["가", "A"]);
+        assert!(types_with_ime(0x0804) && !types_with_ime(0x0409));
+    }
+
+    #[test]
+    fn the_mode_stands_over_the_language_or_alone() {
+        let zho = label("zho", "cn");
+        assert_eq!(with_mode(zho.clone(), Some("中")), Some(LangLabel { lang: "中".into(), region: "ZHO".into() }));
+        assert_eq!(with_mode(None, Some("英")), Some(LangLabel { lang: "英".into(), region: String::new() }));
+        assert_eq!(with_mode(zho.clone(), None), zho);
+        assert_eq!(with_mode(None, None), None);
     }
 
     #[test]

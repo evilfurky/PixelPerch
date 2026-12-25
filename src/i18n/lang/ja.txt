@@ -49,17 +49,25 @@ Brightness	明るさ
 Built-in screen	内蔵ディスプレイ
 Click	クリック
 Ctrl+Shift+Space	Ctrl+Shift+Space
+Device Manager	デバイス マネージャー
+Disk Management	ディスクの管理
+Environment variables	環境変数
 Focus	集中モード
 Focus can't be changed on this Windows build	この Windows ビルドでは集中モードを変更できません
 Focus is off	集中モードはオフです
 Focus is on	集中モードはオンです
+Group Policy	グループ ポリシー
 Hover	ホバー
+Local Security Policy	ローカル セキュリティ ポリシー
+Network connections	ネットワーク接続
 Notifications show up again	通知がまた表示されます
 Notifications wait in their tab	通知は通知タブにたまります
 Open island	アイランドを開く
 Open island key	アイランドを開くキー
 Opens or closes the island from any app	どのアプリからでもアイランドを開閉します
 Point at the closed island, or click it	閉じているアイランドにカーソルを合わせるか、クリックしてください
+Power plans	電源プラン
+Programs and Features	プログラムと機能
 Screen {}	ディスプレイ {}
 Brightness can't be changed on this screen	この画面では明るさを変更できません
 Busy	予定あり
@@ -129,6 +137,8 @@ Data & about	データと情報
 Data folder	データ フォルダー
 Data usage	データ使用状況
 Date and time	日付と時刻
+Date on the island's clock	アイランドの時計の日付
+Day and month	日と月
 Default apps	既定のアプリ
 Delete it?	削除しますか？
 Delete settings and history too	設定と履歴も削除する
@@ -279,6 +289,7 @@ Music	音楽
 Muted	ミュート
 Muted apps	ミュートしたアプリ
 NET	ネット
+NPU	NPU
 Narrator	ナレーター
 Nature	自然
 Nearby sharing	近距離共有
@@ -314,6 +325,8 @@ Not converted: {}	変換できませんでした：{}
 Not converted: {} and {} more	変換できませんでした：{} ほか {} 件
 Not read yet	まだ読み込まれていません
 Not set up	未設定
+Not saved. PixelPerch can't write to its folder: {}	保存できませんでした。PixelPerch のフォルダーに書き込めません: {}
+Not saved. There is a mistake in config.toml.	保存できませんでした。config.toml に誤りがあります。
 Not supported on this Windows build	この Windows ビルドではサポートされていません
 Not there now	元の場所にありません
 Notch	ノッチ
@@ -339,11 +352,12 @@ Office couldn't be started	Office を起動できませんでした
 Office couldn't convert that file	Office でそのファイルを変換できませんでした
 Office took too long	Office の処理に時間がかかりすぎました
 On	オン
-On GitHub, every 10 minutes; they are installed when you say so	GitHub で 10 分ごとに確認。インストールは指示したときだけ
+On GitHub, every hour; they are installed when you say so	GitHub で 1 時間ごとに確認。インストールは指示したときだけ
 On the island, 10 minutes before each one starts	各予定の 10 分前にアイランドに表示
 On the left, under “Settings for my calendars”, pick a calendar.	左側の「マイカレンダーの設定」でカレンダーを選びます。
 One moment	お待ちください
 Only icons on the buttons	ボタンにはアイコンのみ
+Only open apps	開いているアプリのみ
 Only read: PixelPerch never changes your calendar.	読み取りのみ：PixelPerch がカレンダーを変更することはありません。
 Only that screen's	その画面のアプリのみ
 Opacity	不透明度
@@ -381,7 +395,7 @@ PixelPerch is running	PixelPerch は実行中です
 PixelPerch is still in use: {}	PixelPerch はまだ使用中です：{}
 PixelPerch is still running and couldn't be closed: {}	PixelPerch はまだ実行中で、閉じられませんでした：{}
 PixelPerch isn't in that folder any more	PixelPerch はそのフォルダーにありません
-PixelPerch needs Windows 11.	PixelPerch には Windows 11 が必要です。
+PixelPerch needs Windows 11, or Windows 10 version 2004 or later.	PixelPerch には Windows 11、または Windows 10 バージョン 2004 以降が必要です。
 PixelPerch's controls on the island, or Windows' quick settings	アイランドの PixelPerch コントロール、または Windows のクイック設定
 PixelPerch's own dock	PixelPerch 独自のドック
 Popup time	ポップアップの表示時間
@@ -443,6 +457,7 @@ Show notch	ノッチを表示
 Show notifications	通知を表示
 Show tray icon	トレイアイコンを表示
 Showers	にわか雨
+Shown beside the time; Windows means your short date	時刻の横に表示。Windows は短い日付の形式です
 Shows when it's muted or in use; a click opens its settings	マイクのミュート中や使用中に表示し、クリックでマイクの設定を開きます
 Shrink to a thin line so it never covers tabs	細い線に縮めて、タブを隠さないようにします
 Side	位置
@@ -452,6 +467,7 @@ Snow	雪
 Solid when closed	閉じたときは不透明
 Some files are still in use: {}	一部のファイルはまだ使用中です：{}
 Sound	サウンド
+Sound devices	サウンド デバイス
 Sound output	サウンド出力
 Space	宇宙
 Space between an island dock and the screen edge	アイランド型ドックと画面端の間隔
@@ -467,6 +483,7 @@ Stopped; the rest wasn't converted	停止しました。残りは変換されて
 Storage	ストレージ
 Sunset	サンセット
 Synced lyrics	同期歌詞
+System properties	システムのプロパティ
 Tabs	タブ
 Task Manager	タスク マネージャー
 Task Manager order	タスク マネージャーの並び順
@@ -596,12 +613,14 @@ Windows didn't change the mobile hotspot	Windows でモバイル ホットスポ
 Windows didn't take the certificate	Windows に証明書が受け入れられませんでした
 Windows didn't take the picture	Windows に画像が受け入れられませんでした
 Windows didn't turn {} on	Windows で {} をオンにできませんでした
+Windows features	Windows の機能
 Windows has no support for this file's format	Windows はこのファイル形式をサポートしていません
 Windows hasn't found your Bluetooth devices. If its own Bluetooth page keeps searching too, Windows can look for the problem.	Windows で Bluetooth デバイスが見つかりません。Windows の Bluetooth ページでも検索が続く場合は、Windows で問題を調べることができます。
 Windows kept {} on	Windows で {} がオンのままです
 Windows notifications in the island	アイランドに Windows の通知
 Windows refused the change	Windows に変更を拒否されました
 Windows refused the change ({})	Windows に変更を拒否されました（{}）
+Windows tool	Windows ツール
 Windows' folder wasn't found	Windows フォルダーが見つかりません
 Windows' picture support is missing	Windows の画像サポートがありません
 Windows' search isn't running, so files are left out	Windows Search が実行されていないため、ファイルは含まれません
@@ -712,11 +731,13 @@ Looking for apps on this PC…	この PC のアプリを探しています…
 No AI apps found on this PC.	この PC に AI アプリは見つかりませんでした。
 Nothing to do	やることはありません
 Or copy a website's link or a program's path, then press Paste link.	または Web サイトのリンクかプログラムのパスをコピーして「リンクを貼り付け」を押してください。
+Other screen	別の画面
 Player to follow	優先するプレーヤー
 The AI tab is full: hide one to add another.	AI タブがいっぱいです。追加するには、別のアシスタントを非表示にしてください。
 The clipboard has no link or program path.	クリップボードにリンクやプログラムのパスがありません。
 The one playing	再生中のアプリ
 Website	Web サイト
+Weekday	曜日
 When several apps have music, the island shows this one	複数のアプリで音楽を再生しているときに、アイランドに表示するプレーヤーを選びます
 Which assistants the AI tab shows	AI タブに表示するアシスタント
 Pop up when Windows' banners are off	Windows の通知バナーがオフでもポップアップを表示
@@ -744,3 +765,16 @@ Lyrics on closed island	閉じたアイランドに歌詞を表示
 Show the current line on the closed island while playing	再生中に現在の行を閉じたアイランドに表示します
 Always show clock in fullscreen	全画面でも時計を常に表示
 Keeps the clock pill visible even when a fullscreen app is open	全画面アプリ使用中も時計ピルを表示したままにします
+IME mode	IME モード
+Whether a Chinese, Japanese or Korean keyboard types its own letters or English	中国語、日本語、韓国語のキーボードが母語の文字と英字のどちらを入力するか
+Which one?	どの場所ですか？
+Backup	バックアップ
+Settings, notes, tasks and reminders in one file	設定、メモ、タスク、リマインダーを 1 つのファイルに
+Export	エクスポート
+Restore	復元
+Restore and restart	復元して再起動
+Saved. Anyone who has the file can read the notes in it.	保存しました。このファイルを持っている人は中のメモを読めます。
+This replaces your settings, notes, tasks and reminders.	現在の設定、メモ、タスク、リマインダーが置き換えられます。
+The backup couldn't be saved.	バックアップを保存できませんでした。
+This is no PixelPerch backup, or it is damaged.	PixelPerch のバックアップではないか、壊れています。
+The backup couldn't be restored. Nothing was changed.	バックアップを復元できませんでした。何も変更されていません。

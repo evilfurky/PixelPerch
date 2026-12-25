@@ -51,6 +51,8 @@ pub enum FollowMode {
     #[default]
     Follow,
     Primary,
+    /// The first screen that isn't the main one.
+    Other,
     Fixed,
 }
 
@@ -85,6 +87,23 @@ pub enum Idle {
     /// Nothing at all, over maximised windows too: no part of the screen
     /// stays lit (OLED, #136). The pointer at the top still opens it.
     Hidden,
+}
+
+/// What stands beside the time on the closed island's clock (#163).
+#[derive(Clone, Copy, PartialEq, Eq, Debug, Deserialize, Default)]
+#[serde(rename_all = "lowercase")]
+pub enum ClockDate {
+    /// Only the time.
+    None,
+    /// "Wed"
+    Weekday,
+    /// "Wed 16 Dec"
+    #[default]
+    Day,
+    /// The short date as Windows writes it.
+    Short,
+    /// "2026-12-16"
+    Iso,
 }
 
 /// What the collapsed island does when a maximized window is under it.
@@ -163,6 +182,7 @@ pub struct IslandCfg {
     pub fullscreen_clock: bool,
     pub dodge: Dodge,
     pub idle: Idle,
+    pub clock_date: ClockDate,
     pub slim_w: f32,
     pub slim_h: f32,
     /// The closed island in its theme's colour, solid: what is behind it
@@ -213,6 +233,7 @@ impl Default for IslandCfg {
             fullscreen_clock: false,
             dodge: Dodge::Slim,
             idle: Idle::Clock,
+            clock_date: ClockDate::Day,
             slim_w: 120.0,
             slim_h: 6.0,
             solid: false,
@@ -597,6 +618,8 @@ pub enum BarApps {
     All,
     /// Only those with a window on that screen (and the pinned ones).
     Screen,
+    /// Only those with a window on that screen, pinned or not.
+    Open,
 }
 
 /// How the dock meets its screen edge.
@@ -693,6 +716,9 @@ pub struct TaskbarCfg {
     pub battery: BatteryOpens,
     /// The keyboard language, when there is more than one (#21).
     pub language: bool,
+    /// What a Chinese, Japanese or Korean keyboard types now: its own
+    /// letters or English (#274).
+    pub ime: bool,
     /// The Start button's colours.
     pub start_logo: StartLogo,
     /// The Start button on the dock; off, the Windows key still opens Start (#40).
@@ -748,6 +774,7 @@ impl Default for TaskbarCfg {
             quick: QuickButton::Auto,
             battery: BatteryOpens::Island,
             language: true,
+            ime: false,
             start_logo: StartLogo::Accent,
             start: true,
             width: BarWidth::Fit,
@@ -868,11 +895,14 @@ impl Default for PreviewCfg {
 pub struct SearchCfg {
     /// Opens the Search tab from any app.
     pub key: Hotkey,
+    /// Programs that open a new window from Search while they run, besides
+    /// the well-known ones: `["notepad.exe"]`.
+    pub new_window: Vec<String>,
 }
 
 impl Default for SearchCfg {
     fn default() -> Self {
-        Self { key: Hotkey::parse("alt+space").unwrap_or_default() }
+        Self { key: Hotkey::parse("alt+space").unwrap_or_default(), new_window: Vec::new() }
     }
 }
 

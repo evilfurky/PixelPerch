@@ -1,7 +1,8 @@
 //! Calendars followed by their secret link (Google Calendar, Outlook,
 //! Todoist): read only, never written to. The links are kept sealed for this
 //! Windows user in `data\calendars.json` (see `clipboard::secret`), and the
-//! events fetched every half hour and kept in memory only.
+//! events fetched every half hour (sooner after a failure) and kept in memory
+//! only.
 
 use std::collections::HashSet;
 use std::sync::mpsc::{self, Receiver, Sender};
@@ -23,6 +24,8 @@ use crate::{kept, log};
 
 /// How often the events are fetched again.
 const EVERY: Duration = Duration::from_secs(30 * 60);
+/// How soon after a failure they are tried again; twice as long each time.
+const RETRY: Duration = Duration::from_secs(60);
 /// How often the clock is looked at for the notes before events.
 const LOOK: Duration = Duration::from_secs(20);
 /// The note comes this long before an event (minutes).
@@ -179,25 +182,42 @@ fn wake() {
 
 fn run(tx: &EventSender, woken: &Receiver<()>) {
     let mut fetched: Option<Instant> = None;
+    let mut failures = 0;
     let mut noted: HashSet<(i64, std::sync::Arc<str>)> = HashSet::new();
     loop {
-        if fetched.is_none_or(|t| t.elapsed() >= EVERY) {
-            fetch_all();
+        if fetched.is_none_or(|t| t.elapsed() >= wait_after(failures)) {
+            failures = if fetch_all() { 0 } else { failures + 1 };
             fetched = Some(Instant::now());
             tx.send(AppEvent::CalendarsChanged);
         }
         if NOTES.load(Ordering::Relaxed) {
-            let events: Vec<Event> = state().events.iter().map(|(_, e)| e.clone()).collect();
+            let today = remind::now();
+            let events: Vec<Event> = state().events.iter().filter(|(_, e)| e.start >= today && e.start - today <= NOTE_BEFORE).map(|(_, e)| e.clone()).collect();
             for e in due(&events, remind::now(), &noted) {
                 noted.insert((e.start, e.title.clone()));
                 tx.send(AppEvent::EventSoon { what: e.title.chars().take(200).collect(), at: e.start });
             }
         }
-        match woken.recv_timeout(LOOK) {
+        // Without a calendar there is nothing to look for until one is added.
+        let next = if state().feeds.is_empty() {
+            woken.recv().map_err(|_| mpsc::RecvTimeoutError::Disconnected)
+        } else {
+            woken.recv_timeout(LOOK)
+        };
+        match next {
             Ok(()) => fetched = None,
             Err(mpsc::RecvTimeoutError::Timeout) => {}
             Err(mpsc::RecvTimeoutError::Disconnected) => return,
         }
+    }
+}
+
+/// How long until the next fetch, after `failures` in a row: at sign-in the
+/// network often isn't there yet (#294).
+fn wait_after(failures: u32) -> Duration {
+    match failures {
+        0 => EVERY,
+        n => RETRY.saturating_mul(1 << (n - 1).min(10)).min(EVERY),
     }
 }
 
@@ -227,9 +247,10 @@ fn fetch(link: &str) -> Result<(Option<String>, Vec<Event>), Check> {
     Ok((ics::name(&text), events))
 }
 
-fn fetch_all() {
+/// Whether every calendar could be read.
+fn fetch_all() -> bool {
     let feeds: Vec<(u64, String)> = state().feeds.iter().map(|f| (f.id, f.link.clone())).collect();
-    let fetched = feeds
+    let fetched: Vec<(u64, Result<Vec<Event>, Check>)> = feeds
         .into_iter()
         .map(|(id, link)| {
             let found = fetch(&link).map(|(_, list)| list);
@@ -240,7 +261,9 @@ fn fetch_all() {
             (id, found)
         })
         .collect();
+    let all = fetched.iter().all(|(_, found)| found.is_ok());
     apply(&mut state(), fetched);
+    all
 }
 
 /// Takes in what was fetched: for calendars still followed only (one may
@@ -406,6 +429,14 @@ pub fn pretend(names: &[&str], events: Vec<(usize, Event)>) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_failed_fetch_is_tried_again_soon_and_less_often_each_time() {
+        assert_eq!(wait_after(0), EVERY);
+        let minutes: Vec<u64> = (1..=6).map(|n| wait_after(n).as_secs() / 60).collect();
+        assert_eq!(minutes, [1, 2, 4, 8, 16, 30]);
+        assert_eq!(wait_after(u32::MAX), EVERY);
+    }
 
     #[test]
     #[ignore = "fetches Google's public holiday calendar"]

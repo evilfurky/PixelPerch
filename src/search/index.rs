@@ -14,11 +14,12 @@ use windows::Win32::System::Search::{
 use windows::core::{GUID, HSTRING, IUnknown, Interface, Result, w};
 
 use super::names::Names;
-use super::{News, split_path};
+use super::{News, split_path, typed_path};
 use crate::config::data_dir;
 use crate::events::{AppEvent, EventSender};
 use crate::log;
 use crate::store::STORE;
+use crate::ui::field::MAX_TEXT;
 
 /// Rows looked through at most, and files kept.
 const ROWS: usize = 800;
@@ -55,7 +56,10 @@ fn words(query: &str) -> Vec<String> {
 
 /// The question for the index, or `None` when too little was typed.
 fn question(query: &str) -> Option<String> {
-    let words = words(query);
+    // The field has room for a long path; that many words would be too much
+    // to ask for.
+    let query: String = query.chars().take(MAX_TEXT).collect();
+    let words = words(&query);
     if words.iter().map(|w| w.chars().count()).max()? < 2 {
         return None;
     }
@@ -175,6 +179,13 @@ unsafe fn read_rows(rows: &IRowset, accessor: HACCESSOR) -> Result<Vec<String>> 
         }
     }
     Ok(out)
+}
+
+/// What is at the path that was typed, or `None` when that is no path. Windows
+/// is asked for the path itself, as its index leaves out many folders.
+fn at_path(query: &str) -> Option<Vec<String>> {
+    let path = typed_path(query)?;
+    Some(if std::path::Path::new(&path).exists() { vec![path] } else { Vec::new() })
 }
 
 enum Order {
@@ -302,10 +313,14 @@ fn run(orders: &Receiver<Order>, back: &Sender<Order>, tx: &EventSender) {
             }
         }
         if let Some((number, query)) = last.as_ref().filter(|_| look_now) {
-            let own = names.as_ref().map(|n| still_there(n.find(query, LOOK_AT)));
-            // Windows knows of what is newer than the list.
-            let windows = if reading { ask_windows(&mut index, query) } else { None };
-            tx.send(AppEvent::Search(News::Files { asked: *number, paths: together(own, windows) }));
+            // A typed path is looked at itself.
+            let paths = at_path(query).or_else(|| {
+                let own = names.as_ref().map(|n| still_there(n.find(query, LOOK_AT)));
+                // Windows knows of what is newer than the list.
+                let windows = if reading { ask_windows(&mut index, query) } else { None };
+                together(own, windows)
+            });
+            tx.send(AppEvent::Search(News::Files { asked: *number, paths }));
         }
     }
 }
@@ -353,6 +368,22 @@ fn look(index: &mut Option<Index>, sql: &str) -> Result<Vec<String>> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_typed_path_is_found_only_when_something_is_there() {
+        let exe = std::env::current_exe().unwrap();
+        let (file, folder) = (exe.display().to_string(), exe.parent().unwrap().display().to_string());
+        assert_eq!(at_path(&format!("\"{file}\"")), Some(vec![file.clone()]));
+        assert_eq!(at_path(&folder.replace('\\', "/")), Some(vec![folder]));
+        assert_eq!(at_path(&format!("{file}.nothing")), Some(Vec::new()));
+        assert_eq!(at_path("report"), None);
+    }
+
+    #[test]
+    fn a_long_text_asks_for_no_more_than_its_start() {
+        let long = "word ".repeat(200);
+        assert_eq!(question(&long), question(&long[..MAX_TEXT]));
+    }
 
     #[test]
     fn what_is_typed_cannot_change_the_question() {

@@ -32,6 +32,12 @@ account. Copies from password managers are left out unless you switch them on.
 In the copy from GitHub, copies from password managers are encrypted, and you
 can leave them out. Pictures and settings are ordinary files in both.
 
+A backup (**Settings, Data & about, Export**) is a file you save yourself, where
+you like. It holds your settings, notes, tasks and reminders and isn't encrypted,
+so that another PC can read it: anyone who has the file can too. After a restore,
+what you had before stays in the data folder, under `before-restore`, for the
+last five restores.
+
 ## What goes online
 
 | Service | When | What it gets |
@@ -41,7 +47,7 @@ can leave them out. Pictures and settings are ordinary files in both.
 | [LRCLIB](https://lrclib.net) | while music plays, with "Synced lyrics" on (off at first) | the song's title and artist |
 | Your calendar's service (Google Calendar, Outlook, Todoist) | every half hour, once you pasted a calendar's link in Settings | a request for that calendar, by its link |
 | Google | only when you pick "Search the web for …", in your browser | the words you typed |
-| GitHub | only the copy from GitHub: every ten minutes, with "Look for updates" on | a request for the newest version |
+| GitHub | only the copy from GitHub: every hour, with "Look for updates" on | a request for the newest version |
 
 As with any website, these services see your internet address, and their own
 privacy rules apply. Nothing is sold or given to anyone else.

@@ -1,6 +1,8 @@
 //! The Music tab while nothing plays: a record at rest, what played last,
 //! and where to start something.
 
+use std::path::PathBuf;
+
 use crate::i18n::{tr, trf};
 use windows::Foundation::Numerics::Vector2;
 use windows::Win32::Graphics::Direct2D::ID2D1Bitmap1;
@@ -89,8 +91,51 @@ fn choose(there: impl Fn(&str) -> bool, player: &str, pinned: &[String]) -> Vec<
     app.into_iter().chain(SITES.iter().map(|(n, t)| (n.to_string(), t.to_string()))).take(PILLS).collect()
 }
 
+/// Spotify from its website, as it names itself to Windows.
+const SPOTIFY: &str = "Spotify.exe";
+/// Start menu entries looked through before giving up.
+const SHORTCUTS: usize = 2000;
+
+/// The Start menu shortcut named like a player that is known only by its
+/// program ("Spotify.exe": "Spotify.lnk"). What it opens is checked later.
+fn shortcut_in(folders: Vec<PathBuf>, player: &str) -> Option<String> {
+    let stem = player.rsplit(['\\', '/']).next()?;
+    let wanted = stem.get(..stem.len().checked_sub(4)?).filter(|_| stem.to_ascii_lowercase().ends_with(".exe"))?;
+    let mut left = SHORTCUTS;
+    let mut folders = folders;
+    while let Some(dir) = folders.pop() {
+        for entry in std::fs::read_dir(dir).into_iter().flatten().flatten() {
+            left = left.checked_sub(1)?;
+            let path = entry.path();
+            if entry.file_type().is_ok_and(|t| t.is_dir()) {
+                folders.push(path);
+            } else if path.extension().is_some_and(|x| x.eq_ignore_ascii_case("lnk")) && path.file_stem().is_some_and(|s| s.eq_ignore_ascii_case(wanted)) {
+                return Some(path.to_string_lossy().into_owned());
+            }
+        }
+    }
+    None
+}
+
+fn start_menu(player: &str) -> Option<String> {
+    let folder = |var: &str| Some(PathBuf::from(std::env::var_os(var)?).join(r"Microsoft\Windows\Start Menu\Programs"));
+    shortcut_in(["ProgramData", "APPDATA"].into_iter().filter_map(folder).collect(), player)
+}
+
 pub fn places(dev: &RenderDevice, player: &str, pinned: &[String], icons_only: bool) -> Vec<Place> {
-    choose(opens, player, pinned)
+    let mut known = pinned.to_vec();
+    let mut player = player;
+    // Neither the Applications folder nor the pins know every player: Spotify
+    // from its website is only in the Start menu (#261).
+    if player.is_empty() && !APPS.iter().any(|(n, t)| *n == "Spotify" && opens(t)) {
+        if let Some(link) = start_menu(SPOTIFY) {
+            known.push(link);
+            player = SPOTIFY;
+        }
+    } else if !player.is_empty() && player_target(player, &known, opens).is_none() {
+        known.extend(start_menu(player));
+    }
+    choose(opens, player, &known)
         .into_iter()
         .map(|(name, target)| Place {
             icon: if logo(&target).is_some() { None } else { shell_icon(dev, &target, ICON_PX).ok() },
@@ -242,6 +287,22 @@ mod tests {
         // Without that pin, the usual app is offered instead.
         let first = choose(|t| t == exe, "ytm-rs.exe", &[]).into_iter().next().map(|p| p.0);
         assert_eq!(first.as_deref(), Some("YouTube Music"));
+    }
+
+    #[test]
+    fn a_player_only_in_the_start_menu_is_found_by_its_name() {
+        let d = std::env::temp_dir().join(format!("np-start-{}", std::process::id()));
+        std::fs::create_dir_all(d.join("Music")).unwrap();
+        std::fs::write(d.join("Uninstall Spotify.lnk"), "").unwrap();
+        std::fs::write(d.join("Music").join("spotify.lnk"), "").unwrap();
+        let find = |player: &str| shortcut_in(vec![d.clone()], player);
+        let link = d.join("Music").join("spotify.lnk").to_string_lossy().into_owned();
+        assert_eq!(find("Spotify.exe"), Some(link.clone()));
+        assert_eq!(find(r"C:\Apps\Spotify.exe"), Some(link));
+        // App ids and other programs have nothing there.
+        assert_eq!(find("SpotifyAB.SpotifyMusic_zpdnekdrzrea0!Spotify"), None);
+        assert_eq!((find("vlc.exe"), find("exe"), find("")), (None, None, None));
+        let _ = std::fs::remove_dir_all(&d);
     }
 
     #[test]

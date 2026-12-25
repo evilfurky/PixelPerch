@@ -331,6 +331,8 @@ const GLYPH_SWITCH: char = '\u{E8AB}';
 /// The brightness card's screen chip.
 const SCREEN_CHIP_W: f32 = 96.0;
 const SCREEN_CHIP_H: f32 = 22.0;
+/// Room for "100%" after the brightness slider.
+const PERCENT_W: f32 = 42.0;
 const GLYPH_SPEAKERS: char = '\u{E7F5}';
 const GLYPH_CHEVRON: char = '\u{E76C}';
 const GLYPH_BACK: char = '\u{E72B}';
@@ -629,12 +631,17 @@ impl ControlsPanel {
             }
             None => heading(p, r, ico, tr("Brightness"), has.then(|| percent(level)).as_deref()),
         }
-        let bar = RectF { x: r.x + 14.0, y: ico.y + ico.h + ROW_GAP, w: r.w - 28.0, h: BAR_H };
+        let row = RectF { x: r.x + 14.0, y: ico.y + ico.h + ROW_GAP, w: r.w - 28.0, h: BAR_H };
+        let bar = brightness_bar(row, st.screens > 1 && st.screen.is_some());
         if has {
             draw_slider(p, bar, level, true, Slider::Brightness, true, hits);
+            if bar.w < row.w {
+                let t = TextStyle { size: 12.0, color: theme.subtext, align: Align::Right, mono: true, ..TextStyle::default() };
+                p.text(&percent(level), RectF { y: row.y - 6.0, h: row.h + 12.0, ..row }, &t);
+            }
         } else {
             let t = TextStyle { size: 11.5, color: theme.subtext, ..TextStyle::default() };
-            p.text(tr("Not adjustable on this screen"), bar, &t);
+            p.text(tr("Not adjustable on this screen"), row, &t);
         }
     }
 
@@ -1006,6 +1013,12 @@ fn button_w(p: &Painter, label: &str, r: RectF) -> f32 {
 /// heading, level with the icon.
 fn screen_chip(card: RectF, icon: RectF) -> RectF {
     RectF { x: card.x + card.w - CARD_PAD - SCREEN_CHIP_W, y: icon.y + (icon.h - SCREEN_CHIP_H) / 2.0, w: SCREEN_CHIP_W, h: SCREEN_CHIP_H }
+}
+
+/// The brightness slider in its `row`: shorter when the percentage stands at
+/// its end, as the screen's chip has its place in the heading (#191).
+fn brightness_bar(row: RectF, chip: bool) -> RectF {
+    RectF { w: if chip { row.w - PERCENT_W } else { row.w }, ..row }
 }
 
 /// "Built-in screen", "Screen 1", "Screen 2"...
@@ -1577,6 +1590,14 @@ mod tests {
     }
 
     #[test]
+    fn the_brightness_percentage_has_room_beside_the_slider_with_several_screens() {
+        let row = RectF { x: 14.0, y: 50.0, w: 192.0, h: BAR_H };
+        assert_eq!(brightness_bar(row, false), row);
+        let bar = brightness_bar(row, true);
+        assert_eq!((bar.x, bar.w), (row.x, row.w - PERCENT_W));
+    }
+
+    #[test]
     fn the_screen_chip_shows_only_with_two_screens_and_switches_them() {
         use crate::controls::display::Screen;
         let mut c = ControlsPanel::new();
@@ -1595,7 +1616,7 @@ mod tests {
 
     #[test]
     fn an_app_slider_being_dragged_keeps_its_place() {
-        let app = |level| crate::controls::audio::AppVolume { key: "k".into(), name: "App".into(), level, muted: false };
+        let app = |level| crate::controls::audio::AppVolume { key: "k".into(), name: "App".into(), level, muted: false, active: false };
         let incoming = ControlsState { apps: vec![app(0.1)], ..state() };
         assert_eq!(merged(incoming, Some((Slider::App(0), 0.7))).apps[0].level, 0.7);
     }
@@ -1635,6 +1656,7 @@ mod tests {
             name: name.into(),
             level: 0.6,
             muted,
+            active: false,
         };
         let mut c = ControlsPanel::new();
         c.state = Some(ControlsState { apps: vec![app("a.exe", "Alpha", false), app("b.exe", "Beta", true)], ..state() });

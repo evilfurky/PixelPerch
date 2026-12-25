@@ -8,12 +8,13 @@ pub mod names;
 pub mod pages;
 pub mod panel;
 pub mod recent;
+pub mod running;
 pub mod shell;
 
 use std::collections::HashMap;
 
 use crate::i18n::{Lang, tr, trf};
-use pages::PAGES;
+use pages::{PAGES, TOOLS};
 
 /// An app from Windows' Applications folder.
 #[derive(Clone, Debug, PartialEq)]
@@ -26,7 +27,7 @@ pub struct AppItem {
 #[derive(Clone, Debug, PartialEq)]
 pub enum Target {
     App(String),
-    /// A settings page's address.
+    /// The address of a settings page or of one of Windows' tools.
     Page(&'static str),
     /// A file's or folder's path.
     File(String),
@@ -34,13 +35,15 @@ pub enum Target {
     Web(String),
     /// The answer to a typed sum, to copy.
     Answer(String),
+    /// An open window of the app above it.
+    Window(isize),
 }
 
 #[derive(Clone, Debug, PartialEq)]
 pub struct Found {
     /// A settings page's in English (see `shown_name`).
     pub name: String,
-    /// What it is: "App", "Settings" (in English, see `shown_detail`), or
+    /// What it is: "App", "Settings", "Windows tool" (in English, see `shown_detail`), or
     /// the folder a file is in.
     pub detail: String,
     pub target: Target,
@@ -51,6 +54,7 @@ impl Found {
     pub fn shown_name(&self) -> &str {
         match self.target {
             Target::Page(_) => tr(&self.name),
+            Target::Window(_) if self.name.is_empty() => tr("Untitled window"),
             _ => &self.name,
         }
     }
@@ -72,6 +76,8 @@ pub enum News {
     /// Paths for question number `asked`, best first; `None` when there is no
     /// list of them yet and Windows' search can't be asked.
     Files { asked: u64, paths: Option<Vec<String>> },
+    /// The open windows of apps, by app id.
+    Windows(Vec<(String, running::Open)>),
     /// An icon's pixels (premultiplied BGRA), by what it belongs to.
     Icon { of: String, size: (u32, u32), pixels: Vec<u8> },
 }
@@ -112,9 +118,46 @@ pub fn score(name: &str, query: &str) -> Option<u32> {
     (query.chars().count() > 2 && asked.iter().all(|q| name.contains(q))).then_some(50)
 }
 
+/// The same for an app: its name, or its program's name typed from the start
+/// ("regedit", "services.msc"), which counts a little less.
+fn app_score(app: &AppItem, query: &str) -> Option<u32> {
+    let program = app.id.rsplit_once('\\').map(|(_, file)| file);
+    let typed = program.and_then(|file| score(file, query)).filter(|s| *s <= 10).map(|s| s + 5);
+    score(&app.name, query).into_iter().chain(typed).min()
+}
+
 /// A path's last part, and the folder it is in.
 pub fn split_path(path: &str) -> (&str, &str) {
     path.rsplit_once('\\').map_or((path, ""), |(dir, name)| (name, dir))
+}
+
+/// The path that was typed or pasted, as "C:\folder\name", or `None` when it is
+/// no path. "Copy as path" in Explorer puts quotes around it.
+///
+/// Only paths on a drive: just looking whether "\\server\file" is there would
+/// sign in to that server.
+pub fn typed_path(text: &str) -> Option<String> {
+    let path = text.trim().trim_matches('"').trim().replace('/', "\\");
+    let b = path.as_bytes();
+    if !(b.len() > 2 && b[0].is_ascii_alphabetic() && b[1] == b':' && b[2] == b'\\') {
+        return None;
+    }
+    let rest = path[3..].trim_end_matches('\\');
+    // What no file's name can have.
+    if rest.contains(|c: char| c.is_control() || "<>:\"|?*".contains(c)) {
+        return None;
+    }
+    Some(format!("{}{rest}", &path[..3]))
+}
+
+/// What a typed path opens.
+fn found_at(path: &str) -> Found {
+    let (name, dir) = match split_path(path) {
+        // A whole drive.
+        ("", _) => (path, ""),
+        both => both,
+    };
+    Found { name: name.into(), detail: short_folder(dir), target: Target::File(path.into()) }
 }
 
 /// A folder with its middle left out: the drive and the last two names.
@@ -260,8 +303,13 @@ fn rank_in(apps: &[AppItem], files: &[String], query: &str, lang: Lang) -> Vec<F
     if query.is_empty() {
         return Vec::new();
     }
+    // A path is that file or nothing: no guesses, and no row that would send
+    // it to the web.
+    if let Some(path) = typed_path(query) {
+        return files.iter().filter(|f| **f == path).map(|f| found_at(f)).collect();
+    }
     let of_apps = apps.iter().filter_map(|a| {
-        let s = score(&a.name, query)?;
+        let s = app_score(a, query)?;
         Some((s, Found { name: a.name.clone(), detail: k!("App").into(), target: Target::App(a.id.clone()) }))
     });
     let local = local_page(lang, query);
@@ -274,6 +322,13 @@ fn rank_in(apps: &[AppItem], files: &[String], query: &str, lang: Lang) -> Vec<F
             .or_else(|| p.also.split(',').filter_map(|w| score(w, query)).min().map(|s| s + 5))?;
         Some((s + PAGE_AFTER, Found { name: p.name.into(), detail: k!("Settings").into(), target: Target::Page(p.address) }))
     });
+    let of_tools = TOOLS.iter().filter_map(|p| {
+        let named = score(tr(p.name), query).into_iter().chain(score(p.name, query)).min();
+        let s = named.or_else(|| p.also.split(',').filter_map(|w| score(w, query)).min().map(|s| s + 5))?;
+        // Looked for last: some are missing from some Windows.
+        pages::tool_path(p.address)?;
+        Some((s + PAGE_AFTER, Found { name: p.name.into(), detail: k!("Windows tool").into(), target: Target::Page(p.address) }))
+    });
     let mut seen: HashMap<String, usize> = HashMap::new();
     let of_files = files.iter().filter_map(|path| {
         let (name, dir) = split_path(path);
@@ -285,12 +340,27 @@ fn rank_in(apps: &[AppItem], files: &[String], query: &str, lang: Lang) -> Vec<F
             + if names::noisy(dir) { NOISY_AFTER } else { 0 };
         Some((s + FILE_AFTER, Found { name: name.into(), detail: short_folder(dir), target: Target::File(path.clone()) }))
     });
-    let mut all: Vec<(u32, Found)> = of_apps.chain(of_pages).chain(of_files).collect();
+    let mut all: Vec<(u32, Found)> = of_apps.chain(of_pages).chain(of_tools).chain(of_files).collect();
     // Equals keep their order.
     all.sort_by_key(|(s, _)| *s);
     let web = Found { name: trf("Search the web for “{}”", &[&query]), detail: String::new(), target: Target::Web(query.into()) };
     let answer = calc::eval(query).map(|v| Found { name: format!("= {}", calc::shown(v)), detail: k!("Copy").into(), target: Target::Answer(calc::shown(v)) });
     answer.into_iter().chain(all.into_iter().map(|(_, f)| f).take(MOST)).chain([web]).collect()
+}
+
+/// `found` with each app's open windows below it.
+pub fn with_windows(found: Vec<Found>, windows: &HashMap<String, running::Open>) -> Vec<Found> {
+    let mut out = Vec::with_capacity(found.len());
+    for f in found {
+        let open = match &f.target {
+            Target::App(id) => windows.get(id),
+            _ => None,
+        };
+        out.push(f);
+        let rows = open.into_iter().flat_map(|o| &o.listed);
+        out.extend(rows.map(|(h, title)| Found { name: title.clone(), detail: String::new(), target: Target::Window(*h) }));
+    }
+    out
 }
 
 #[cfg(test)]
@@ -362,10 +432,62 @@ mod tests {
     }
 
     #[test]
+    fn windows_tools_are_found_by_name_and_by_what_people_type() {
+        let first = |q: &str| rank_in(&[], &[], q, Lang::En)[0].clone();
+        for (typed, address) in [
+            ("device manager", "devmgmt.msc"),
+            ("devmgmt", "devmgmt.msc"),
+            ("disk management", "diskmgmt.msc"),
+            ("environment variables", "SystemPropertiesAdvanced.exe"),
+            ("windows features", "OptionalFeatures.exe"),
+            ("add or remove programs", "ms-settings:appsfeatures"),
+            ("ncpa.cpl", "ncpa.cpl"),
+        ] {
+            assert_eq!(first(typed).target, Target::Page(address), "{typed}");
+        }
+        assert_eq!(first("device manager").detail, "Windows tool");
+    }
+
+    #[test]
+    fn an_app_is_found_by_its_programs_name() {
+        let regedit = AppItem { name: "Registry Editor".into(), id: r"{F38BF404}\regedit.exe".into() };
+        let store = AppItem { name: "Photos".into(), id: "Microsoft.Photos_8wek!App".into() };
+        let apps = [regedit, store];
+        assert_eq!(rank_in(&apps, &[], "regedit", Lang::En)[0].name, "Registry Editor");
+        assert_eq!(app_score(&apps[0], "exe"), None, "not by what every program has");
+        assert_eq!(app_score(&apps[1], "wek"), None);
+    }
+
+    #[test]
     fn nothing_typed_finds_nothing_and_long_lists_are_cut() {
         assert!(rank(&[app("Paint")], &[], " ").is_empty());
         let many: Vec<AppItem> = (0..90).map(|i| app(&format!("Paint {i}"))).collect();
         assert_eq!(rank(&many, &[], "paint").len(), MOST + 1);
+    }
+
+    #[test]
+    fn a_path_is_known_however_it_was_copied() {
+        let same = Some("C:\\My files\\a.pdf".to_string());
+        for typed in ["C:\\My files\\a.pdf", "C:/My files/a.pdf", " \"C:\\My files\\a.pdf\" ", "C:\\My files\\a.pdf\\"] {
+            assert_eq!(typed_path(typed), same, "{typed}");
+        }
+        assert_eq!(typed_path("d:/"), Some("d:\\".into()));
+    }
+
+    #[test]
+    fn other_words_and_other_computers_are_no_path() {
+        for typed in ["", "c", "C:", "C:a.txt", "report.pdf", "6/2", "\\\\server\\a.txt", "//server/a.txt", "\\\\?\\C:\\a.txt", "\\\\.\\C:", "https://a.com/b", "file:///C:/a.txt", "C:\\a.txt C:\\b.txt", "C:\\a*.txt"] {
+            assert_eq!(typed_path(typed), None, "{typed}");
+        }
+    }
+
+    #[test]
+    fn a_typed_path_finds_that_file_alone_and_never_the_web() {
+        let path = "C:\\a\\b\\c\\report.pdf".to_string();
+        let r = rank(&[app("Report")], std::slice::from_ref(&path), "\"C:/a/b/c/report.pdf\"");
+        assert_eq!(r, [Found { name: "report.pdf".into(), detail: "C:\\…\\b\\c".into(), target: Target::File(path) }]);
+        assert_eq!(rank(&[app("Report")], &[], "C:\\a\\report.pdf"), []);
+        assert_eq!(rank(&[], &["C:\\".into()], "C:\\")[0].name, "C:\\");
     }
 
     #[test]

@@ -87,6 +87,7 @@ pub fn pick_monitor<'a>(
         FollowMode::Follow => by_id(cursor_monitor),
         FollowMode::Fixed => by_id(fixed),
         FollowMode::Primary => None,
+        FollowMode::Other => monitors.iter().find(|m| !m.primary),
     };
     preferred
         .or_else(|| monitors.iter().find(|m| m.primary))
@@ -94,7 +95,14 @@ pub fn pick_monitor<'a>(
 }
 
 /// Window classes that cover the screen but are never "fullscreen apps".
-const NEVER_FULLSCREEN: [&str; 4] = ["Progman", "WorkerW", "Shell_TrayWnd", "Windows.UI.Core.CoreWindow"];
+const NEVER_FULLSCREEN: [&str; 6] = [
+    "Progman",
+    "WorkerW",
+    "Shell_TrayWnd",
+    "Shell_SecondaryTrayWnd",
+    "Windows.UI.Core.CoreWindow",
+    "CEF-OSC-WIDGET",
+];
 
 /// The desktop's own window. It is behind everything, until "Show desktop"
 /// lifts it before the windows that can't be minimised (games).
@@ -111,6 +119,23 @@ pub fn is_fullscreen(window: RectI, monitor: RectI, class_name: &str) -> bool {
         && window.top <= monitor.top
         && window.right >= monitor.right
         && window.bottom >= monitor.bottom
+}
+
+/// Whether `hwnd` covers the whole monitor it is on.
+pub fn fills_its_screen(hwnd: windows::Win32::Foundation::HWND) -> bool {
+    use windows::Win32::Foundation::RECT;
+    use windows::Win32::Graphics::Gdi::{MONITOR_DEFAULTTONEAREST, MonitorFromWindow};
+    use windows::Win32::UI::WindowsAndMessaging::GetWindowRect;
+    let mut r = RECT::default();
+    // SAFETY: plain queries; a window that is gone fails them.
+    let monitor = unsafe {
+        if GetWindowRect(hwnd, &mut r).is_err() {
+            return false;
+        }
+        info_for(MonitorFromWindow(hwnd, MONITOR_DEFAULTTONEAREST))
+    };
+    let window = RectI { left: r.left, top: r.top, right: r.right, bottom: r.bottom };
+    monitor.is_some_and(|m| is_fullscreen(window, m.rect, &crate::taskbar::winwatch::class_of(hwnd)))
 }
 
 /// Whether Windows says a Direct3D game holds the screen exclusively. Such
@@ -169,6 +194,14 @@ mod tests {
     fn pick_monitor_primary_ignores_cursor() {
         let m = mons();
         assert_eq!(pick_monitor(FollowMode::Primary, None, Some(r"\.\DISPLAY2"), &m).unwrap().id, r"\.\DISPLAY1");
+    }
+
+    #[test]
+    fn pick_monitor_other_is_not_the_main_one_while_there_is_another() {
+        let m = mons();
+        assert_eq!(pick_monitor(FollowMode::Other, None, Some(r"\.\DISPLAY1"), &m).unwrap().id, r"\.\DISPLAY2");
+        let alone = vec![m[0].clone()];
+        assert_eq!(pick_monitor(FollowMode::Other, None, None, &alone).unwrap().id, r"\.\DISPLAY1");
     }
 
     #[test]

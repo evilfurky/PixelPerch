@@ -5,6 +5,7 @@
 
 use std::cell::RefCell;
 use std::collections::HashMap;
+use std::sync::OnceLock;
 
 use windows::Foundation::Numerics::{Matrix3x2, Vector2};
 use windows::UI::Composition::CompositionDrawingSurface;
@@ -25,7 +26,7 @@ use windows::Win32::Graphics::DirectWrite::{
 };
 use windows::Win32::System::WinRT::Composition::ICompositionDrawingSurfaceInterop;
 use windows::Win32::UI::Shell::SHCreateMemStream;
-use windows::core::{HSTRING, Interface, Result, w};
+use windows::core::{HSTRING, Interface, PCWSTR, Result, w};
 
 use crate::config::{Rgba, Theme};
 use crate::i18n::Lang;
@@ -115,6 +116,17 @@ pub fn draw_on<F: FnOnce(&mut Painter)>(
     scale: f32,
     f: F,
 ) -> Result<()> {
+    draw_once(surface, dwrite, cache, theme, scale, f).inspect_err(|e| crate::render::lost::on_error(e.code()))
+}
+
+fn draw_once<F: FnOnce(&mut Painter)>(
+    surface: &CompositionDrawingSurface,
+    dwrite: &IDWriteFactory,
+    cache: &TextCache,
+    theme: &Theme,
+    scale: f32,
+    f: F,
+) -> Result<()> {
     unsafe {
         let interop: ICompositionDrawingSurfaceInterop = surface.cast()?;
         let mut offset = POINT::default();
@@ -125,6 +137,37 @@ pub fn draw_on<F: FnOnce(&mut Painter)>(
         let mut p = Painter { ctx, theme, dwrite, cache, brush, shapes: None };
         f(&mut p);
         interop.EndDraw()
+    }
+}
+
+/// A font that came with Windows 11, and whether this PC has it.
+struct NewFont {
+    name: PCWSTR,
+    here: OnceLock<bool>,
+}
+
+// SAFETY: the name is a static string.
+unsafe impl Sync for NewFont {}
+
+static TEXT_FONT: NewFont = NewFont { name: w!("Segoe UI Variable Text"), here: OnceLock::new() };
+static ICON_FONT: NewFont = NewFont { name: w!("Segoe Fluent Icons"), here: OnceLock::new() };
+
+fn has_font(dwrite: &IDWriteFactory, name: PCWSTR) -> bool {
+    let (mut all, mut index, mut there) = (None, 0, windows::core::BOOL(0));
+    unsafe {
+        let asked = dwrite.GetSystemFontCollection(&mut all, false);
+        asked.is_ok() && all.is_some_and(|f| f.FindFamilyName(name, &mut index, &mut there).is_ok()) && there.as_bool()
+    }
+}
+
+/// Windows 10's icon font lacks these two of ours; the rest are the same.
+/// Both stand-ins were seen on a real Windows 10 22H2 (#295).
+fn old_glyph(glyph: char) -> char {
+    match glyph {
+        // "Blocked", and the shelf's "Move" as "Move to folder".
+        '\u{E733}' => '\u{ECE4}',
+        '\u{E7C2}' => '\u{E8DE}',
+        other => other,
     }
 }
 
@@ -155,6 +198,10 @@ impl Painter<'_> {
         unsafe { self.brush.SetColor(&d2d_color(c)) }
     }
 
+    fn has(&self, font: &NewFont) -> bool {
+        *font.here.get_or_init(|| !crate::winver::as_10() && has_font(self.dwrite, font.name))
+    }
+
     /// `rtl` lays the text out right to left (Hebrew); `align` still means
     /// the same side of `r`, so layouts made for English stay as they are.
     fn format(&self, size: f32, weight: u16, fam: Family, align: Align, single: bool, rtl: bool) -> Option<IDWriteTextFormat> {
@@ -164,8 +211,10 @@ impl Painter<'_> {
             return Some(f.clone());
         }
         let family = match fam {
-            Family::Text => w!("Segoe UI Variable Text"),
-            Family::Icon => w!("Segoe Fluent Icons"),
+            Family::Text if self.has(&TEXT_FONT) => TEXT_FONT.name,
+            Family::Text => w!("Segoe UI"),
+            Family::Icon if self.has(&ICON_FONT) => ICON_FONT.name,
+            Family::Icon => w!("Segoe MDL2 Assets"),
             Family::Mono => w!("Consolas"),
         };
         unsafe {
@@ -286,6 +335,7 @@ impl Painter<'_> {
     /// A Segoe Fluent Icons glyph centred in `r`.
     pub fn icon(&mut self, glyph: char, r: RectF, size: f32, c: Rgba) {
         let mut buf = [0u8; 4];
+        let glyph = if self.has(&ICON_FONT) { glyph } else { old_glyph(glyph) };
         self.draw_string(glyph.encode_utf8(&mut buf), r, size, 400, Family::Icon, Align::Center, true, c);
     }
 

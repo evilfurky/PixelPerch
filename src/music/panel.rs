@@ -174,6 +174,7 @@ fn local_update(s: &mut MediaSnapshot, a: MusicAction, now: u64) {
             s.position_ms = 0;
             s.updated_at_ms = now;
         }
+        MusicAction::Switch => {}
     }
 }
 
@@ -213,7 +214,7 @@ fn chip(p: &mut Painter, x: f32, y: f32, label: &str, fg: Rgba, bg: Rgba) -> f32
 
 /// Title, artist (in the accent colour), then the app it plays in and,
 /// while paused, a "Paused" label.
-fn draw_titles(p: &mut Painter, r: RectF, s: &MediaSnapshot, accent: Rgba, playing: bool) {
+fn draw_titles(p: &mut Painter, r: RectF, s: &MediaSnapshot, accent: Rgba, playing: bool, hits: &mut Vec<HitRegion>) {
     let theme = p.theme.clone();
     let mid = r.y + r.h / 2.0;
     let title = TextStyle { size: 18.0, weight: 700, color: theme.text, ..TextStyle::default() };
@@ -232,8 +233,33 @@ fn draw_titles(p: &mut Painter, r: RectF, s: &MediaSnapshot, accent: Rgba, playi
     }
     if !playing {
         let Rgba(ar, ag, ab, _) = accent;
-        chip(p, x, mid + 19.0, tr("Paused"), accent, Rgba(ar, ag, ab, 0x26));
+        x += chip(p, x, mid + 19.0, tr("Paused"), accent, Rgba(ar, ag, ab, 0x26)) + 6.0;
     }
+    if s.players > 1 {
+        draw_players(p, x, mid + 19.0, s, accent, faint, hits);
+    }
+}
+
+/// More dots than this would crowd the titles out.
+const PLAYER_DOTS: usize = 6;
+
+/// A dot for each open player, the one shown in the accent; a click shows
+/// the next (#261).
+fn draw_players(p: &mut Painter, x: f32, y: f32, s: &MediaSnapshot, accent: Rgba, bg: Rgba, hits: &mut Vec<HitRegion>) {
+    let n = s.players.min(PLAYER_DOTS);
+    let at = s.player.min(n - 1);
+    let step = 10.0;
+    let pill = RectF { x, y, w: n as f32 * step + 2.0 * CHIP_PAD - 4.0, h: CHIP_H };
+    p.round_rect(pill, CHIP_H / 2.0, bg);
+    let off = p.theme.subtext;
+    for i in 0..n {
+        let (radius, color) = if i == at { (3.2, accent) } else { (2.4, off) };
+        p.circle(x + CHIP_PAD + 3.0 + i as f32 * step, y + CHIP_H / 2.0, radius, color);
+    }
+    // Easier to hit than it looks.
+    let rect = RectF { x: pill.x - 3.0, y: pill.y - 4.0, w: pill.w + 6.0, h: pill.h + 8.0 };
+    p.light_as(pill, CHIP_H / 2.0);
+    hits.push(HitRegion { rect, action: Action::Music(MusicAction::Switch), drag: false });
 }
 
 /// Previous, play/pause (a filled circle in the accent) and next, at the
@@ -256,7 +282,7 @@ fn draw_controls(
             MusicAction::Prev => Some(prev),
             MusicAction::PlayPause => Some(play),
             MusicAction::Next => Some(next),
-            MusicAction::Seek(_) => None,
+            MusicAction::Seek(_) | MusicAction::Switch => None,
         };
         if let Some(x) = x {
             let alpha = (k * 64.0) as u8;
@@ -349,12 +375,15 @@ pub fn app_name(app_id: &str) -> String {
 /// name: the session's AppUserModelID names it ("Spotify.exe", "Chrome",
 /// "SpotifyAB.SpotifyMusic_...!Spotify"), while a row's key is its exe path.
 /// None when nothing matches, and the caller keeps the master volume.
-fn player_row<'a>(apps: &'a [AppVolume], app_id: &str) -> Option<&'a AppVolume> {
+/// While music plays, a player that isn't heard itself is skipped: its sound
+/// comes from another program of its own, which only the main volume
+/// reaches (#236).
+fn player_row<'a>(apps: &'a [AppVolume], app_id: &str, playing: bool) -> Option<&'a AppVolume> {
     let id = app_id.to_ascii_lowercase();
     // Firefox publishes a hash of its install path instead of its name.
     let id = if id == "308046b0af4a39cb" { "firefox".to_string() } else { id };
     let tokens: Vec<&str> = id.split(|c: char| !c.is_ascii_alphanumeric()).filter(|t| !t.is_empty()).collect();
-    apps.iter().find(|a| {
+    apps.iter().filter(|a| a.active || !playing).find(|a| {
         let exe = a.key.rsplit(['\\', '/']).next().unwrap_or(&a.key).to_ascii_lowercase();
         let stem = exe.strip_suffix(".exe").unwrap_or(&exe);
         !stem.is_empty() && tokens.iter().any(|t| *t == stem || (stem.len() >= 4 && t.starts_with(stem)))
@@ -430,7 +459,7 @@ impl MusicPanel {
         self.volume_key = None;
         self.volume = self.audio.as_ref().and_then(Audio::volume);
         let row = match (&self.audio, &self.snap) {
-            (Some(audio), Some(snap)) => player_row(&audio.apps(), &snap.app_id).map(|r| (r.level, r.muted, r.key.clone())),
+            (Some(audio), Some(snap)) => player_row(&audio.apps(), &snap.app_id, snap.playing).map(|r| (r.level, r.muted, r.key.clone())),
             _ => None,
         };
         if let Some((level, muted, key)) = row {
@@ -542,7 +571,7 @@ impl MusicPanel {
     /// from the session replaces it.
     fn apply_local(&mut self, a: MusicAction) {
         let now = now_ms();
-        if !matches!(a, MusicAction::Seek(_)) {
+        if !matches!(a, MusicAction::Seek(_) | MusicAction::Switch) {
             self.pressed = Some((a, now));
         }
         if let Some(s) = &mut self.snap {
@@ -622,7 +651,7 @@ impl Panel for MusicPanel {
         let (art, text, ctl) = row_boxes(area, top);
         let phase = s.playing.then(|| wave_phase(now));
         self.draw_art(p, art, accent, phase);
-        draw_titles(p, text, &s, accent, s.playing);
+        draw_titles(p, text, &s, accent, s.playing, hits);
         let glow = self.pressed.and_then(|(a, at)| press_glow(now.saturating_sub(at)).map(|k| (a, k)));
         draw_controls(p, ctl, s.playing, accent, glow, hits);
         self.draw_volume(p, ctl, accent, hits);
@@ -635,7 +664,7 @@ impl Panel for MusicPanel {
         };
         let seek_y = art.y + ART + SEEK_GAP;
         draw_seek(p, RectF { x: area.x, y: seek_y, w: area.w, h: 0.0 }, frac, phase, accent);
-        if duration > 0 {
+        if duration > 0 && !s.no_seek {
             hits.push(HitRegion {
                 rect: RectF { x: area.x, y: seek_y - 12.0, w: area.w, h: 24.0 },
                 action: Action::Music(MusicAction::Seek(0.0)),
@@ -928,9 +957,9 @@ mod tests {
 
     #[test]
     fn the_player_row_is_found_by_program_name() {
-        let app = |key: &str| AppVolume { key: key.into(), name: String::new(), level: 0.5, muted: false };
+        let app = |key: &str| AppVolume { key: key.into(), name: String::new(), level: 0.5, muted: false, active: true };
         let apps = vec![app(r"c:\apps\Spotify.exe"), app(r"c:\apps\chrome.exe"), app(r"c:\apps\msedge.exe"), app(r"c:\apps\firefox.exe")];
-        let key = |id| player_row(&apps, id).map(|r| r.key.as_str());
+        let key = |id| player_row(&apps, id, true).map(|r| r.key.as_str());
         assert_eq!(key("Spotify.exe"), Some(r"c:\apps\Spotify.exe"));
         assert_eq!(key("SpotifyAB.SpotifyMusic_zpdnekdrzrea0!Spotify"), Some(r"c:\apps\Spotify.exe"));
         assert_eq!(key("Chrome"), Some(r"c:\apps\chrome.exe"));
@@ -938,6 +967,16 @@ mod tests {
         assert_eq!(key("308046B0AF4A39CB"), Some(r"c:\apps\firefox.exe"));
         assert_eq!(key("Microsoft.ZuneMusic_8wekyb3d8bbwe!Microsoft.ZuneMusic"), None);
         assert_eq!(key(""), None);
+    }
+
+    #[test]
+    fn a_playing_player_that_is_silent_itself_leaves_the_slider_on_the_main_volume() {
+        let app = |active| AppVolume { key: r"c:\apps\Spotifast.exe".into(), name: String::new(), level: 0.5, muted: false, active };
+        // Its sound comes from another program of its own (#236): only the main volume changes it.
+        assert!(player_row(&[app(false)], "Spotifast.exe", true).is_none());
+        assert!(player_row(&[app(true)], "Spotifast.exe", true).is_some());
+        // Paused, nothing is heard from anyone: its own row stays.
+        assert!(player_row(&[app(false)], "Spotifast.exe", false).is_some());
     }
 
     fn playing() -> MusicPanel {
@@ -954,6 +993,9 @@ mod tests {
             updated_at_ms: now_ms(),
             rate: 1.0,
             art: None,
+            no_seek: false,
+            player: 0,
+            players: 1,
         });
         m.art_accent = Some(Rgba(0xFF, 0xA8, 0x8C, 0xFF));
         m.volume = Some((0.62, false));
@@ -961,6 +1003,54 @@ mod tests {
         let line = |at_ms, text: &str| LyricLine { at_ms, text: text.into() };
         m.lyrics.push_back((("Evening over the hills".into(), "The Paper Lanterns".into()), vec![line(80_000, "And the lights come on below"), line(88_000, "One by one by one")]));
         m
+    }
+
+    #[test]
+    fn a_player_that_cant_seek_has_no_bar_to_drag() {
+        let seek_bars = |no_seek: bool| {
+            let mut m = playing();
+            if let Some(s) = m.snap.as_mut() {
+                s.no_seek = no_seek;
+            }
+            let mut n = 0;
+            shot::tab(PanelId::Music, |p, area, hits| {
+                m.draw(p, area, hits);
+                n = hits.iter().filter(|h| matches!(h.action, Action::Music(MusicAction::Seek(_)))).count();
+            });
+            n
+        };
+        assert_eq!(seek_bars(false), 1, "a player that seeks: the bar can be dragged");
+        assert_eq!(seek_bars(true), 0, "one that can't (#244): the bar only shows where it is");
+    }
+
+    #[test]
+    fn several_players_can_be_switched_between() {
+        let switches = |players: usize| {
+            let mut m = playing();
+            if let Some(s) = m.snap.as_mut() {
+                (s.player, s.players) = (players - 1, players);
+            }
+            let mut n = 0;
+            shot::tab(PanelId::Music, |p, area, hits| {
+                m.draw(p, area, hits);
+                n = hits.iter().filter(|h| h.action == Action::Music(MusicAction::Switch)).count();
+            });
+            n
+        };
+        assert_eq!([switches(1), switches(2), switches(9)], [0, 1, 1]);
+    }
+
+    #[test]
+    #[ignore = "a picture to look at"]
+    fn picture_music_players() {
+        let mut m = playing();
+        if let Some(s) = m.snap.as_mut() {
+            (s.app_id, s.player, s.players, s.playing) = ("Spotify.exe".into(), 1, 3, false);
+        }
+        shot::tab(PanelId::Music, |p, area, hits| {
+            m.art = Some(shot::landscape(p, 320, 320, 0));
+            m.draw(p, area, hits);
+        });
     }
 
     #[test]

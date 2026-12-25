@@ -48,17 +48,25 @@ Brightness	Độ sáng
 Built-in screen	Màn hình tích hợp
 Click	Nhấp
 Ctrl+Shift+Space	Ctrl+Shift+Space
+Device Manager	Trình quản lý thiết bị
+Disk Management	Quản lý ổ đĩa
+Environment variables	Biến môi trường
 Focus	Tập trung
 Focus can't be changed on this Windows build	Không thể đổi chế độ tập trung trên bản dựng Windows này
 Focus is off	Đã tắt tập trung
 Focus is on	Đang bật tập trung
+Group Policy	Chính sách nhóm
 Hover	Di chuột
+Local Security Policy	Chính sách bảo mật cục bộ
+Network connections	Kết nối mạng
 Notifications show up again	Thông báo hiện trở lại
 Notifications wait in their tab	Thông báo chờ trong thẻ của chúng
 Open island	Mở đảo
 Open island key	Phím mở đảo
 Opens or closes the island from any app	Mở hoặc đóng đảo từ bất kỳ ứng dụng nào
 Point at the closed island, or click it	Di chuột vào đảo đã đóng hoặc nhấp vào đó
+Power plans	Gói nguồn điện
+Programs and Features	Chương trình và tính năng
 Screen {}	Màn hình {}
 Brightness can't be changed on this screen	Không thể đổi độ sáng trên màn hình này
 Busy	Bận
@@ -129,6 +137,8 @@ Data & about	Dữ liệu và thông tin ứng dụng
 Data folder	Thư mục dữ liệu
 Data usage	Mức sử dụng dữ liệu
 Date and time	Ngày & giờ
+Date on the island's clock	Ngày trên đồng hồ của island
+Day and month	Ngày và tháng
 Default apps	Ứng dụng mặc định
 Delete it?	Xóa mục này?
 Delete settings and history too	Xóa cả cài đặt và lịch sử
@@ -281,6 +291,7 @@ Music	Nhạc
 Muted	Đã tắt tiếng
 Muted apps	Ứng dụng bị tắt tiếng
 NET	MẠNG
+NPU	NPU
 Narrator	Trình tường thuật
 Nature	Thiên nhiên
 Nearby sharing	Chia sẻ lân cận
@@ -316,6 +327,8 @@ Not converted: {}	Chưa chuyển đổi: {}
 Not converted: {} and {} more	Chưa chuyển đổi: {} và {} tệp khác
 Not read yet	Chưa đọc
 Not set up	Chưa thiết lập
+Not saved. PixelPerch can't write to its folder: {}	Chưa lưu. PixelPerch không thể ghi vào thư mục của nó: {}
+Not saved. There is a mistake in config.toml.	Chưa lưu. Có lỗi trong config.toml.
 Not supported on this Windows build	Không được hỗ trợ trên bản dựng Windows này
 Not there now	Hiện không còn ở đó
 Notch	Notch
@@ -341,11 +354,12 @@ Office couldn't be started	Không thể khởi động Office
 Office couldn't convert that file	Office không thể chuyển đổi tệp đó
 Office took too long	Office mất quá nhiều thời gian
 On	Bật
-On GitHub, every 10 minutes; they are installed when you say so	Kiểm tra trên GitHub mỗi 10 phút. Chỉ cài đặt khi bạn đồng ý
+On GitHub, every hour; they are installed when you say so	Kiểm tra trên GitHub mỗi giờ. Chỉ cài đặt khi bạn đồng ý
 On the island, 10 minutes before each one starts	Trên island, 10 phút trước khi mỗi sự kiện bắt đầu
 On the left, under “Settings for my calendars”, pick a calendar.	Ở bên trái, dưới “Cài đặt cho lịch của tôi” (“Settings for my calendars”), hãy chọn một lịch.
 One moment	Chờ một chút
 Only icons on the buttons	Chỉ biểu tượng trên các nút
+Only open apps	Chỉ ứng dụng đang mở
 Only read: PixelPerch never changes your calendar.	Chỉ đọc: PixelPerch không bao giờ thay đổi lịch của bạn.
 Only that screen's	Chỉ của màn hình đó
 Opacity	Độ mờ đục
@@ -383,7 +397,7 @@ PixelPerch is running	PixelPerch đang chạy
 PixelPerch is still in use: {}	PixelPerch vẫn đang được sử dụng: {}
 PixelPerch is still running and couldn't be closed: {}	PixelPerch vẫn đang chạy và không thể đóng: {}
 PixelPerch isn't in that folder any more	PixelPerch không còn ở trong thư mục đó nữa
-PixelPerch needs Windows 11.	PixelPerch cần Windows 11.
+PixelPerch needs Windows 11, or Windows 10 version 2004 or later.	PixelPerch cần Windows 11, hoặc Windows 10 phiên bản 2004 trở lên.
 PixelPerch's controls on the island, or Windows' quick settings	Các điều khiển của PixelPerch trên island, hoặc cài đặt nhanh của Windows
 PixelPerch's own dock	Dock riêng của PixelPerch
 Popup time	Thời gian hiện popup
@@ -445,6 +459,7 @@ Show notch	Hiện notch
 Show notifications	Hiện thông báo
 Show tray icon	Hiện biểu tượng khay hệ thống
 Showers	Mưa rào
+Shown beside the time; Windows means your short date	Hiện cạnh giờ; Windows là dạng ngày ngắn của bạn
 Shows when it's muted or in use; a click opens its settings	Hiện khi micrô bị tắt tiếng hoặc đang được dùng. Nhấp để mở cài đặt micrô
 Shrink to a thin line so it never covers tabs	Thu nhỏ thành đường mỏng để không bao giờ che các tab
 Side	Cạnh
@@ -454,6 +469,7 @@ Snow	Tuyết
 Solid when closed	Không trong suốt khi đóng
 Some files are still in use: {}	Một số tệp vẫn đang được sử dụng: {}
 Sound	Âm thanh
+Sound devices	Thiết bị âm thanh
 Sound output	Đầu ra âm thanh
 Space	Vũ trụ
 Space between an island dock and the screen edge	Khoảng cách giữa dock dạng island và cạnh màn hình
@@ -469,6 +485,7 @@ Stopped; the rest wasn't converted	Đã dừng; phần còn lại chưa được
 Storage	Lưu trữ
 Sunset	Hoàng hôn
 Synced lyrics	Lời bài hát đồng bộ
+System properties	Thuộc tính hệ thống
 Tabs	Tab
 Task Manager	Trình quản lý tác vụ
 Task Manager order	Thứ tự Trình quản lý tác vụ
@@ -603,6 +620,7 @@ Windows didn't change the mobile hotspot	Windows không thay đổi điểm phá
 Windows didn't take the certificate	Windows không chấp nhận chứng chỉ
 Windows didn't take the picture	Windows không nhận ảnh
 Windows didn't turn {} on	Windows không bật {}
+Windows features	Tính năng Windows
 Windows go under the dock	Cửa sổ nằm dưới dock
 Windows has no support for this file's format	Windows không hỗ trợ định dạng của tệp này
 Windows hasn't found your Bluetooth devices. If its own Bluetooth page keeps searching too, Windows can look for the problem.	Windows chưa tìm thấy thiết bị Bluetooth của bạn. Nếu trang Bluetooth của Windows cũng cứ tìm mãi, Windows có thể dò tìm sự cố.
@@ -610,6 +628,7 @@ Windows kept {} on	Windows vẫn giữ {} đang bật
 Windows notifications in the island	Thông báo Windows trong island
 Windows refused the change	Windows từ chối thay đổi
 Windows refused the change ({})	Windows từ chối thay đổi ({})
+Windows tool	Công cụ Windows
 Windows' folder wasn't found	Không tìm thấy thư mục của Windows
 Windows' picture support is missing	Thiếu hỗ trợ ảnh của Windows
 Windows' search isn't running, so files are left out	Tìm kiếm của Windows không chạy nên các tệp bị bỏ qua
@@ -710,11 +729,13 @@ Looking for apps on this PC…	Đang tìm ứng dụng trên máy này…
 No AI apps found on this PC.	Không tìm thấy ứng dụng AI nào trên máy này.
 Nothing to do	Không có việc gì
 Or copy a website's link or a program's path, then press Paste link.	Hoặc sao chép liên kết trang web hay đường dẫn chương trình, rồi nhấn Dán liên kết.
+Other screen	Màn hình khác
 Player to follow	Trình phát ưu tiên
 The AI tab is full: hide one to add another.	Thẻ AI đã đầy: ẩn bớt một mục để thêm mục khác.
 The clipboard has no link or program path.	Bộ nhớ tạm không có liên kết hay đường dẫn chương trình.
 The one playing	Ứng dụng đang phát nhạc
 Website	Trang web
+Weekday	Thứ
 When several apps have music, the island shows this one	Khi nhiều ứng dụng cùng phát nhạc, island sẽ hiển thị thông tin từ ứng dụng này
 Which assistants the AI tab shows	Thẻ AI hiện những trợ lý nào
 Pop up when Windows' banners are off	Vẫn bật lên khi biểu ngữ của Windows đã tắt
@@ -744,3 +765,16 @@ Lyrics on closed island	Lời bài hát trên đảo đóng
 Show the current line on the closed island while playing	Hiển thị dòng hiện tại trên đảo đóng khi đang phát
 Always show clock in fullscreen	Luôn hiển thị đồng hồ khi toàn màn hình
 Keeps the clock pill visible even when a fullscreen app is open	Giữ viên thuốc đồng hồ luôn hiển thị ngay cả khi mở ứng dụng toàn màn hình
+IME mode	Chế độ IME
+Whether a Chinese, Japanese or Korean keyboard types its own letters or English	Bàn phím tiếng Trung, Nhật hoặc Hàn đang gõ chữ của nó hay tiếng Anh
+Which one?	Nơi nào?
+Backup	Bản sao lưu
+Settings, notes, tasks and reminders in one file	Cài đặt, ghi chú, tác vụ và lời nhắc trong một tệp
+Export	Xuất
+Restore	Khôi phục
+Restore and restart	Khôi phục và khởi động lại
+Saved. Anyone who has the file can read the notes in it.	Đã lưu. Ai có tệp này cũng đọc được ghi chú bên trong.
+This replaces your settings, notes, tasks and reminders.	Thao tác này thay thế cài đặt, ghi chú, tác vụ và lời nhắc của bạn.
+The backup couldn't be saved.	Không thể lưu bản sao lưu.
+This is no PixelPerch backup, or it is damaged.	Đây không phải bản sao lưu của PixelPerch, hoặc tệp đã hỏng.
+The backup couldn't be restored. Nothing was changed.	Không thể khôi phục bản sao lưu. Chưa có gì thay đổi.

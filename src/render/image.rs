@@ -234,6 +234,56 @@ pub fn icon_bitmap(dev: &RenderDevice, icon: HICON, max_px: u32) -> Result<ID2D1
 
 #[cfg(test)]
 mod tests {
+    /// What making a small picture of a 4K one takes for a moment:
+    /// cargo test live_memory_of_a_big_picture -- --ignored --nocapture
+    #[test]
+    #[ignore]
+    fn live_memory_of_a_big_picture() {
+        use crate::render::device::tests::memory;
+        unsafe {
+            let _ = windows::Win32::System::Com::CoInitializeEx(None, windows::Win32::System::Com::COINIT_MULTITHREADED);
+        }
+        let (w, h) = (3840u32, 2160u32);
+        let mut bmp = Vec::new();
+        bmp.extend(b"BM");
+        bmp.extend((54 + w * h * 4).to_le_bytes());
+        bmp.extend([0u8; 4]);
+        bmp.extend(54u32.to_le_bytes());
+        bmp.extend(40u32.to_le_bytes());
+        bmp.extend(w.to_le_bytes());
+        bmp.extend(h.to_le_bytes());
+        bmp.extend(1u16.to_le_bytes());
+        bmp.extend(32u16.to_le_bytes());
+        bmp.extend([0u8; 24]);
+        bmp.extend((0..w * h).flat_map(|i| [(i % 251) as u8, (i / w % 253) as u8, (i % 97) as u8, 255]));
+        let file = std::env::temp_dir().join("pixelperch-test-4k.jpg");
+        save_cut(&bmp, (w, h), &file).unwrap();
+        drop(bmp);
+        println!("before: {}", memory());
+        let jpg = std::fs::read(&file).unwrap();
+        let _ = std::fs::remove_file(&file);
+        let stop = std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false));
+        let s = stop.clone();
+        let watch = std::thread::spawn(move || {
+            let mut most = (0.0f32, String::new());
+            while !s.load(std::sync::atomic::Ordering::Relaxed) {
+                let m = memory();
+                let mb: f32 = m.split(' ').nth(1).and_then(|v| v.parse().ok()).unwrap_or(0.0);
+                if mb > most.0 {
+                    most = (mb, m);
+                }
+                std::thread::sleep(std::time::Duration::from_millis(2));
+            }
+            most.1
+        });
+        let t = std::time::Instant::now();
+        let (a, b, _) = decode_pixels(&jpg, 320).unwrap();
+        println!("{a}x{b} in {} ms, file {} KB", t.elapsed().as_millis(), jpg.len() / 1024);
+        stop.store(true, std::sync::atomic::Ordering::Relaxed);
+        println!("most MB: {}", watch.join().unwrap());
+        println!("after MB: {}", memory());
+    }
+
     use super::*;
 
     fn fill(b: u8, g: u8, r: u8, n: usize) -> Vec<u8> {

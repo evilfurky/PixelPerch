@@ -51,6 +51,9 @@ const TICK_MS: u32 = 1000;
 const FRESH_MS: u64 = 30 * 60_000;
 /// After a failure, opening the tab again tries once more.
 const RETRY_MS: u64 = 20_000;
+/// The places to choose from: the words above them, and one's row.
+const PLACES_HEAD: f32 = 24.0;
+const PLACE_ROW: f32 = 26.0;
 /// The countdown ring at most; a narrow tile gets a smaller one.
 const RING: f32 = 104.0;
 const RING_W: f32 = 6.0;
@@ -66,6 +69,8 @@ const GLYPH_DONE: char = '\u{E73E}';
 pub enum WidgetAction {
     /// Type (another) place for the weather.
     EditPlace,
+    /// The weather is for this one of the places found.
+    ChoosePlace(usize),
     SwitchUnit,
     Start(u32),
     PauseOrGoOn,
@@ -81,6 +86,9 @@ pub struct WidgetsPanel {
     units: TempUnit,
     field: Field,
     editing: bool,
+    /// The name being looked for, and the places that have it.
+    finding: Option<String>,
+    choices: Vec<String>,
     report: Option<Report>,
     trouble: Option<Trouble>,
     /// When the weather was last asked for, and whether an answer is due.
@@ -152,6 +160,12 @@ fn ring_size(inner: RectF) -> f32 {
     RING.min(inner.w).min(inner.h - TIMER_BUTTON - GAP).max(0.0)
 }
 
+/// The rows of the places to choose from: as many as fit in `inner`.
+fn place_rows(n: usize, inner: RectF) -> Vec<RectF> {
+    let fit = ((inner.h - PLACES_HEAD) / PLACE_ROW).floor().max(1.0) as usize;
+    (0..n.min(fit)).map(|i| RectF { y: inner.y + PLACES_HEAD + i as f32 * PLACE_ROW, h: PLACE_ROW - MINUTE_GAP, ..inner }).collect()
+}
+
 /// Whether to ask for the weather again on opening the tab.
 fn stale(asked: Option<u64>, failed: bool, now: u64) -> bool {
     let keep = if failed { RETRY_MS } else { FRESH_MS };
@@ -186,6 +200,8 @@ impl WidgetsPanel {
 
     fn stop_editing(&mut self) {
         self.editing = false;
+        self.finding = None;
+        self.choices.clear();
         self.field.release();
     }
 
@@ -193,6 +209,9 @@ impl WidgetsPanel {
         let theme = p.theme.clone();
         p.round_rect(r, RADIUS, faint(theme.text, TILE_ALPHA));
         let inner = r.inset(PAD);
+        if !self.choices.is_empty() {
+            return self.draw_places(p, inner, &theme, hits);
+        }
         match &self.report {
             Some(w) if !self.editing => self.draw_report(p, inner, w, &theme, hits),
             _ => self.draw_ask(p, inner, &theme, hits),
@@ -228,12 +247,21 @@ impl WidgetsPanel {
         }
     }
 
+    /// Several places have the name typed: which one.
+    fn draw_places(&self, p: &mut Painter, r: RectF, theme: &Theme, hits: &mut Vec<HitRegion>) {
+        p.text(tr("Which one?"), RectF { h: 18.0, ..r }, &style(12.5, 600, theme.text));
+        for (i, (name, row)) in self.choices.iter().zip(place_rows(self.choices.len(), r)).enumerate() {
+            button(p, row, WidgetAction::ChoosePlace(i), hits);
+            p.text(name, RectF { x: row.x + 12.0, w: row.w - 24.0, ..row }, &style(11.5, 400, theme.text));
+        }
+    }
+
     /// No weather yet: ask for a place, or say what is going on.
     fn draw_ask(&self, p: &mut Painter, r: RectF, theme: &Theme, hits: &mut Vec<HitRegion>) {
         sky::draw(p, RectF { y: r.y + 4.0, h: 56.0, ..r }, Sky::Partly, true);
         let mid = |size, weight, color| TextStyle { align: Align::Center, ..style(size, weight, color) };
         p.text(tr("Weather"), RectF { y: r.y + 66.0, h: 20.0, ..r }, &mid(14.0, 600, theme.text));
-        let loading = self.waiting && !self.editing;
+        let loading = (self.waiting || self.finding.is_some()) && !self.editing;
         let note = match self.trouble {
             _ if loading => tr("Looking outside…"),
             _ if self.editing => tr("Press Enter to save"),
@@ -352,7 +380,7 @@ impl WidgetsPanel {
                 self.asked = None;
                 self.ask(ctx);
             }
-            Err(e) => log::debug(&e),
+            Err(e) => log::debug(&e.to_string()),
         }
     }
 }
@@ -384,17 +412,25 @@ impl Panel for WidgetsPanel {
         match a {
             WidgetAction::EditPlace => {
                 if !self.editing {
+                    self.finding = None;
+                    self.choices.clear();
                     self.editing = true;
                     self.field.text.clear();
                 }
                 self.field.focus(ctx.hwnd);
+            }
+            WidgetAction::ChoosePlace(i) => {
+                if let Some(name) = self.choices.get(*i).cloned() {
+                    self.choices.clear();
+                    self.save_place(name, ctx);
+                }
             }
             WidgetAction::SwitchUnit => {
                 let country = self.report.as_ref().map_or("", |r| r.country.as_str());
                 let to = if weather::fahrenheit(self.units, country) { TempUnit::Celsius } else { TempUnit::Fahrenheit };
                 match save_key("widgets", "units", &toml_string(to.name())) {
                     Ok(_) => self.units = to,
-                    Err(e) => log::debug(&e),
+                    Err(e) => log::debug(&e.to_string()),
                 }
             }
             WidgetAction::Start(m) => {
@@ -414,8 +450,18 @@ impl Panel for WidgetsPanel {
         true
     }
 
-    fn on_event(&mut self, e: &AppEvent, _ctx: &mut Ctx) -> bool {
+    fn on_event(&mut self, e: &AppEvent, ctx: &mut Ctx) -> bool {
         match e {
+            AppEvent::Places { asked, names } if self.finding.as_ref() == Some(asked) => {
+                self.finding = None;
+                if names.len() > 1 {
+                    self.choices = names.clone();
+                } else {
+                    // The only one, or none: the weather's answer says so.
+                    self.save_place(asked.clone(), ctx);
+                }
+                true
+            }
             AppEvent::Weather { place, answer } if *place == self.place => {
                 self.waiting = false;
                 match answer {
@@ -452,8 +498,12 @@ impl Panel for WidgetsPanel {
             '\r' => {
                 let text = self.field.text.trim().to_string();
                 self.stop_editing();
-                if !text.is_empty() {
+                if text.contains(',') {
+                    // Said which one already.
                     self.save_place(text, ctx);
+                } else if !text.is_empty() {
+                    self.finding = Some(text.clone());
+                    weather::find(text, ctx.tx.clone());
                 }
             }
             '\u{1b}' => self.stop_editing(),
@@ -538,6 +588,19 @@ mod tests {
         let ring = super::ring_size(inner);
         assert!(ring <= inner.w && ring <= super::RING);
         assert!(ring + super::TIMER_BUTTON + super::GAP <= inner.h, "room for its buttons");
+    }
+
+    #[test]
+    fn places_of_one_name_are_offered_as_rows_to_click() {
+        let mut w = WidgetsPanel::new();
+        w.choices = ["London, England, United Kingdom", "London, Ontario, Canada", "London, Kentucky, United States", "London, Ohio, United States", "London, Arkansas, United States", "London, Texas, United States", "London, California, United States"].map(String::from).to_vec();
+        let mut hits = Vec::new();
+        crate::ui::painter::shot::take("places", 528, 202, |p| w.draw(p, RectF { x: 0.0, y: 0.0, w: 528.0, h: 202.0 }, &mut hits));
+        let rows: Vec<(usize, RectF)> = hits.iter().filter_map(|h| if let Action::Widget(WidgetAction::ChoosePlace(i)) = h.action { Some((i, h.rect)) } else { None }).collect();
+        assert!(rows.len() >= 5, "{} rows", rows.len());
+        assert!(rows.iter().enumerate().all(|(n, (i, r))| n == *i && r.y + r.h <= 202.0 - PAD + 0.01));
+        // Even the shortest island offers more than one.
+        assert!(place_rows(7, RectF { x: 0.0, y: 0.0, w: 220.0, h: 110.0 }).len() >= 3);
     }
 
     #[test]

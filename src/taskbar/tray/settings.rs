@@ -1,10 +1,10 @@
 //! Which icons the person keeps on the taskbar rather than under "^":
 //! Windows' own choices, from `HKCU\Control Panel\NotifyIconSettings`.
 
-use windows::Win32::Foundation::ERROR_SUCCESS;
+use windows::Win32::Foundation::{ERROR_SUCCESS, FILETIME};
 use windows::Win32::System::Registry::{
     HKEY, HKEY_CURRENT_USER, KEY_READ, RRF_RT_REG_BINARY, RRF_RT_REG_DWORD, RRF_RT_REG_SZ, RegCloseKey, RegEnumKeyExW, RegGetValueW,
-    RegOpenKeyExW,
+    RegOpenKeyExW, RegQueryInfoKeyW,
 };
 use windows::core::{HSTRING, PCWSTR, PWSTR, w};
 
@@ -51,6 +51,21 @@ pub fn read_settings() -> Vec<IconSetting> {
         let _ = RegCloseKey(root);
     }
     out
+}
+
+/// How many icons Windows has settings for, and when one was last added or
+/// taken away: cheap to ask, unlike reading them all.
+pub fn stamp() -> Option<(u32, u64)> {
+    let mut root = HKEY::default();
+    if unsafe { RegOpenKeyExW(HKEY_CURRENT_USER, KEY, None, KEY_READ, &mut root) } != ERROR_SUCCESS {
+        return None;
+    }
+    let (mut count, mut at) = (0u32, FILETIME::default());
+    let r = unsafe { RegQueryInfoKeyW(root, None, None, None, Some(&mut count), None, None, None, None, None, None, Some(&mut at)) };
+    unsafe {
+        let _ = RegCloseKey(root);
+    }
+    (r == ERROR_SUCCESS).then_some((count, u64::from(at.dwHighDateTime) << 32 | u64::from(at.dwLowDateTime)))
 }
 
 /// An icon's tip and picture (PNG) as Windows last kept them.

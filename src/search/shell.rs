@@ -10,18 +10,21 @@ use windows::Win32::UI::Shell::{
 };
 use windows::core::{HSTRING, Result, w};
 
+use super::running::{app_keys, open_windows, windows_of};
 use super::{AppItem, News};
 use crate::events::{AppEvent, EventSender};
 use crate::log;
 use crate::taskbar::icons::icon_pixels;
 use crate::taskbar::pins::valid_app_id;
+use crate::taskbar::winwatch::enum_tasks;
 
 enum Ask {
     Apps,
+    Windows { of: Vec<AppItem>, many: Vec<String> },
     Icon { of: String, px: i32 },
 }
 
-/// Answers with `News::Apps` and `News::Icon`.
+/// Answers with `News::Apps`, `News::Windows` and `News::Icon`.
 pub struct Shell(Sender<Ask>);
 
 impl Shell {
@@ -36,6 +39,11 @@ impl Shell {
 
     pub fn apps(&self) {
         let _ = self.0.send(Ask::Apps);
+    }
+
+    /// The open windows of these apps; `many`: see `running::wants_new_window`.
+    pub fn windows(&self, of: Vec<AppItem>, many: &[String]) {
+        let _ = self.0.send(Ask::Windows { of, many: many.to_vec() });
     }
 
     pub fn icon(&self, of: &str, px: i32) {
@@ -53,6 +61,17 @@ fn run(asked: &Receiver<Ask>, tx: &EventSender) {
                 Ok(list) => tx.send(AppEvent::Search(News::Apps(list))),
                 Err(e) => log::debug(&format!("listing apps failed: {e}")),
             },
+            Ask::Windows { of, many } => {
+                let all = enum_tasks();
+                let open = |a: AppItem| {
+                    let found = open_windows(&windows_of(&all, &app_keys(&a.id), &a.name), &many);
+                    found.running.then_some((a.id, found))
+                };
+                let list: Vec<_> = of.into_iter().filter_map(open).collect();
+                if !list.is_empty() {
+                    tx.send(AppEvent::Search(News::Windows(list)));
+                }
+            }
             // Without an icon the row keeps its plain glyph.
             Ask::Icon { of, px } => {
                 if let Ok((w, h, pixels)) = icon_pixels(&of, px) {

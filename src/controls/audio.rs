@@ -4,7 +4,7 @@ use windows::Win32::Devices::FunctionDiscovery::PKEY_Device_FriendlyName;
 use windows::Win32::Media::Audio::Endpoints::IAudioEndpointVolume;
 use windows::Win32::Foundation::S_OK;
 use windows::Win32::Media::Audio::{
-    AudioSessionStateExpired, DEVICE_STATE_ACTIVE, EDataFlow, IAudioSessionControl2, IAudioSessionManager2, IMMDevice,
+    AudioSessionStateActive, AudioSessionStateExpired, DEVICE_STATE_ACTIVE, EDataFlow, IAudioSessionControl2, IAudioSessionManager2, IMMDevice,
     IMMDeviceEnumerator, ISimpleAudioVolume, MMDeviceEnumerator, eCapture, eCommunications, eConsole, eRender,
 };
 use windows::Win32::System::Com::{CLSCTX_ALL, CoCreateInstance, CoTaskMemFree, STGM_READ};
@@ -29,6 +29,8 @@ pub struct AppVolume {
     pub name: String,
     pub level: f32,
     pub muted: bool,
+    /// A stream of it is running, so it can be heard (#236).
+    pub active: bool,
 }
 
 /// One audio session; an app can have several.
@@ -37,6 +39,7 @@ struct Session {
     name: String,
     level: f32,
     muted: bool,
+    active: bool,
 }
 
 /// One row per program, its sessions together (the loudest stands for it),
@@ -45,9 +48,13 @@ fn app_rows(sessions: Vec<Session>) -> Vec<AppVolume> {
     let mut rows: Vec<AppVolume> = Vec::new();
     for s in sessions {
         match rows.iter_mut().find(|r| r.key.eq_ignore_ascii_case(&s.key)) {
-            Some(r) if s.level > r.level => (r.level, r.muted) = (s.level, s.muted),
-            Some(_) => {}
-            None => rows.push(AppVolume { key: s.key, name: s.name, level: s.level, muted: s.muted }),
+            Some(r) => {
+                r.active |= s.active;
+                if s.level > r.level {
+                    (r.level, r.muted) = (s.level, s.muted);
+                }
+            }
+            None => rows.push(AppVolume { key: s.key, name: s.name, level: s.level, muted: s.muted, active: s.active }),
         }
     }
     rows.sort_by_key(|r| r.name.to_lowercase());
@@ -172,7 +179,8 @@ impl Audio {
 /// session that has ended, or one whose program can't be read.
 fn session(c: IAudioSessionControl2) -> Option<(Session, ISimpleAudioVolume)> {
     unsafe {
-        if c.IsSystemSoundsSession() == S_OK || c.GetState().ok()? == AudioSessionStateExpired {
+        let state = c.GetState().ok()?;
+        if c.IsSystemSoundsSession() == S_OK || state == AudioSessionStateExpired {
             return None;
         }
         let key = crate::taskmgr::sys::exe_path(c.GetProcessId().ok()?)?;
@@ -182,7 +190,7 @@ fn session(c: IAudioSessionControl2) -> Option<(Session, ISimpleAudioVolume)> {
         let vol: ISimpleAudioVolume = c.cast().ok()?;
         let level = vol.GetMasterVolume().ok()?;
         let muted = vol.GetMute().ok()?.as_bool();
-        Some((Session { key, name, level, muted }, vol))
+        Some((Session { key, name, level, muted, active: state == AudioSessionStateActive }, vol))
     }
 }
 
@@ -260,7 +268,16 @@ mod tests {
     use super::*;
 
     fn session(key: &str, name: &str, level: f32) -> Session {
-        Session { key: key.into(), name: name.into(), level, muted: false }
+        Session { key: key.into(), name: name.into(), level, muted: false, active: false }
+    }
+
+    #[test]
+    fn a_program_is_heard_when_any_of_its_sessions_is() {
+        let heard = Session { active: true, ..session("C:\\A.EXE", "Alpha", 0.2) };
+        let rows = app_rows(vec![session("c:\\a.exe", "Alpha", 0.9), heard]);
+        assert_eq!(rows.len(), 1);
+        assert!(rows[0].active, "a quiet session doesn't hide a heard one");
+        assert_eq!(rows[0].level, 0.9, "the loudest still stands for the app");
     }
 
     #[test]

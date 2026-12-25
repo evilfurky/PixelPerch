@@ -49,17 +49,25 @@ Brightness	밝기
 Built-in screen	내장 화면
 Click	클릭
 Ctrl+Shift+Space	Ctrl+Shift+Space
+Device Manager	장치 관리자
+Disk Management	디스크 관리
+Environment variables	환경 변수
 Focus	집중 모드
 Focus can't be changed on this Windows build	이 Windows 빌드에서는 집중 모드를 변경할 수 없습니다
 Focus is off	집중 모드 꺼짐
 Focus is on	집중 모드 켜짐
+Group Policy	그룹 정책
 Hover	마우스 올리기
+Local Security Policy	로컬 보안 정책
+Network connections	네트워크 연결
 Notifications show up again	알림이 다시 표시됩니다
 Notifications wait in their tab	알림은 알림 탭에 모입니다
 Open island	아일랜드 열기
 Open island key	아일랜드 열기 키
 Opens or closes the island from any app	어떤 앱에서든 아일랜드를 열거나 닫습니다
 Point at the closed island, or click it	닫힌 아일랜드에 마우스를 올리거나 클릭하세요
+Power plans	전원 관리 옵션
+Programs and Features	프로그램 및 기능
 Screen {}	화면 {}
 Brightness can't be changed on this screen	이 화면에서는 밝기를 변경할 수 없습니다
 Busy	바쁨
@@ -129,6 +137,8 @@ Data & about	데이터 및 정보
 Data folder	데이터 폴더
 Data usage	데이터 사용량
 Date and time	날짜 및 시간
+Date on the island's clock	아일랜드 시계의 날짜
+Day and month	일과 월
 Default apps	기본 앱
 Delete it?	삭제할까요?
 Delete settings and history too	설정과 기록도 삭제
@@ -279,6 +289,7 @@ Music	음악
 Muted	음소거됨
 Muted apps	음소거된 앱
 NET	네트워크
+NPU	NPU
 Narrator	내레이터
 Nature	자연
 Nearby sharing	근거리 공유
@@ -314,6 +325,8 @@ Not converted: {}	변환되지 않음: {}
 Not converted: {} and {} more	변환되지 않음: {} 외 {}개
 Not read yet	아직 읽지 않음
 Not set up	설정되지 않음
+Not saved. PixelPerch can't write to its folder: {}	저장되지 않았습니다. PixelPerch 폴더에 쓸 수 없습니다: {}
+Not saved. There is a mistake in config.toml.	저장되지 않았습니다. config.toml에 오류가 있습니다.
 Not supported on this Windows build	이 Windows 빌드에서는 지원되지 않음
 Not there now	지금은 없음
 Notch	노치
@@ -339,11 +352,12 @@ Office couldn't be started	Office를 시작할 수 없습니다
 Office couldn't convert that file	Office에서 이 파일을 변환할 수 없습니다
 Office took too long	Office가 너무 오래 걸렸습니다
 On	켬
-On GitHub, every 10 minutes; they are installed when you say so	GitHub에서 10분마다 확인하며, 원할 때 설치됩니다
+On GitHub, every hour; they are installed when you say so	GitHub에서 1시간마다 확인하며, 원할 때 설치됩니다
 On the island, 10 minutes before each one starts	각 일정 시작 10분 전에 아일랜드에 표시
 On the left, under “Settings for my calendars”, pick a calendar.	왼쪽의 “내 캘린더의 설정”에서 캘린더를 선택하세요.
 One moment	잠시만 기다려 주세요
 Only icons on the buttons	버튼에는 아이콘만
+Only open apps	열린 앱만
 Only read: PixelPerch never changes your calendar.	읽기 전용: PixelPerch는 캘린더를 변경하지 않습니다.
 Only that screen's	해당 화면의 앱만
 Opacity	불투명도
@@ -381,7 +395,7 @@ PixelPerch is running	PixelPerch가 실행 중입니다
 PixelPerch is still in use: {}	PixelPerch가 아직 사용 중입니다: {}
 PixelPerch is still running and couldn't be closed: {}	PixelPerch가 아직 실행 중이며 닫을 수 없습니다: {}
 PixelPerch isn't in that folder any more	PixelPerch가 더 이상 그 폴더에 없습니다
-PixelPerch needs Windows 11.	PixelPerch를 사용하려면 Windows 11이 필요합니다.
+PixelPerch needs Windows 11, or Windows 10 version 2004 or later.	PixelPerch를 사용하려면 Windows 11 또는 Windows 10 버전 2004 이상이 필요합니다.
 PixelPerch's controls on the island, or Windows' quick settings	아일랜드의 PixelPerch 컨트롤 또는 Windows 빠른 설정
 PixelPerch's own dock	PixelPerch 전용 독
 Popup time	팝업 표시 시간
@@ -443,6 +457,7 @@ Show notch	노치 표시
 Show notifications	알림 표시
 Show tray icon	트레이 아이콘 표시
 Showers	소나기
+Shown beside the time; Windows means your short date	시간 옆에 표시됩니다. Windows는 간단한 날짜 형식입니다
 Shows when it's muted or in use; a click opens its settings	마이크가 음소거 상태이거나 사용 중일 때 표시됩니다. 클릭하면 마이크 설정이 열립니다
 Shrink to a thin line so it never covers tabs	탭을 가리지 않도록 얇은 선으로 줄어듭니다
 Side	위치
@@ -452,6 +467,7 @@ Snow	눈
 Solid when closed	닫혔을 때 불투명
 Some files are still in use: {}	일부 파일이 아직 사용 중입니다: {}
 Sound	소리
+Sound devices	사운드 장치
 Sound output	소리 출력
 Space	우주
 Space between an island dock and the screen edge	아일랜드형 독과 화면 가장자리 사이의 간격
@@ -467,6 +483,7 @@ Stopped; the rest wasn't converted	중지됨. 나머지는 변환되지 않았�
 Storage	저장소
 Sunset	노을
 Synced lyrics	동기화된 가사
+System properties	시스템 속성
 Tabs	탭
 Task Manager	작업 관리자
 Task Manager order	작업 관리자 정렬
@@ -596,12 +613,14 @@ Windows didn't change the mobile hotspot	Windows에서 모바일 핫스팟을 �
 Windows didn't take the certificate	Windows에서 인증서를 받아들이지 않았습니다
 Windows didn't take the picture	Windows에서 사진을 적용하지 않았습니다
 Windows didn't turn {} on	Windows에서 {}을(를) 켜지 않았습니다
+Windows features	Windows 기능
 Windows has no support for this file's format	Windows에서 이 파일 형식을 지원하지 않습니다
 Windows hasn't found your Bluetooth devices. If its own Bluetooth page keeps searching too, Windows can look for the problem.	Windows에서 Bluetooth 장치를 찾지 못했습니다. Windows의 Bluetooth 페이지에서도 계속 검색 중이면 Windows에서 문제를 찾아볼 수 있습니다.
 Windows kept {} on	Windows에서 {}을(를) 켠 상태로 유지했습니다
 Windows notifications in the island	아일랜드의 Windows 알림
 Windows refused the change	Windows에서 변경을 거부했습니다
 Windows refused the change ({})	Windows에서 변경을 거부했습니다({})
+Windows tool	Windows 도구
 Windows' folder wasn't found	Windows 폴더를 찾을 수 없습니다
 Windows' picture support is missing	Windows의 사진 지원 기능이 없습니다
 Windows' search isn't running, so files are left out	Windows 검색이 실행되지 않아 파일은 제외됩니다
@@ -712,11 +731,13 @@ Looking for apps on this PC…	이 PC에서 앱을 찾는 중…
 No AI apps found on this PC.	이 PC에서 AI 앱을 찾지 못했습니다.
 Nothing to do	할 일이 없습니다
 Or copy a website's link or a program's path, then press Paste link.	또는 웹사이트 링크나 프로그램 경로를 복사한 다음 링크 붙여넣기를 누르세요.
+Other screen	다른 화면
 Player to follow	우선 표시할 플레이어
 The AI tab is full: hide one to add another.	AI 탭이 가득 찼습니다. 새로 추가하려면 다른 어시스턴트를 숨기세요.
 The clipboard has no link or program path.	클립보드에 링크나 프로그램 경로가 없습니다.
 The one playing	재생 중인 앱
 Website	웹사이트
+Weekday	요일
 When several apps have music, the island shows this one	여러 앱에서 음악을 재생할 때 아일랜드에 표시할 플레이어를 선택합니다
 Which assistants the AI tab shows	AI 탭에 표시할 어시스턴트
 Pop up when Windows' banners are off	Windows 알림 배너를 꺼도 팝업 표시
@@ -744,3 +765,16 @@ Lyrics on closed island	닫힌 아일랜드에 가사 표시
 Show the current line on the closed island while playing	재생 중 닫힌 아일랜드에 현재 가사 줄을 표시합니다
 Always show clock in fullscreen	전체 화면에서도 시계 항상 표시
 Keeps the clock pill visible even when a fullscreen app is open	전체 화면 앱이 열려 있어도 시계 알약을 계속 표시합니다
+IME mode	IME 모드
+Whether a Chinese, Japanese or Korean keyboard types its own letters or English	중국어, 일본어, 한국어 키보드가 해당 문자와 영문 중 무엇을 입력하는지
+Which one?	어느 곳인가요?
+Backup	백업
+Settings, notes, tasks and reminders in one file	설정, 메모, 작업, 미리 알림을 파일 하나에
+Export	내보내기
+Restore	복원
+Restore and restart	복원하고 다시 시작
+Saved. Anyone who has the file can read the notes in it.	저장했습니다. 이 파일이 있는 사람은 안의 메모를 읽을 수 있습니다.
+This replaces your settings, notes, tasks and reminders.	지금의 설정, 메모, 작업, 미리 알림을 바꿉니다.
+The backup couldn't be saved.	백업을 저장하지 못했습니다.
+This is no PixelPerch backup, or it is damaged.	PixelPerch 백업이 아니거나 손상된 파일입니다.
+The backup couldn't be restored. Nothing was changed.	백업을 복원하지 못했습니다. 바뀐 것은 없습니다.

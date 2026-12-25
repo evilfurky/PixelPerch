@@ -1,6 +1,7 @@
 //! Screen brightness: the built-in panel through WMI, external monitors
 //! through DDC/CI. Both are best-effort; a PC with neither gets Unsupported.
 
+use std::cell::Cell;
 use std::collections::{BTreeMap, HashSet};
 use std::sync::Mutex;
 
@@ -192,18 +193,38 @@ struct Ddc {
     monitor: PHYSICAL_MONITOR,
     min: u32,
     max: u32,
+    /// What it said when it was looked for, until that is read.
+    said: Cell<Option<f32>>,
+}
+
+/// How long a monitor that was just asked gets before it is asked again: the
+/// DDC/CI standard gives it 50 ms.
+const DDC_PAUSE: std::time::Duration = std::time::Duration::from_millis(60);
+
+/// Where `cur` lies in the range a monitor reported, 0..=1.
+fn level(min: u32, cur: u32, max: u32) -> Option<f32> {
+    (max > min).then(|| (cur.clamp(min, max) - min) as f32 / (max - min) as f32)
 }
 
 impl Ddc {
+    /// Some monitors don't answer a second question right after the first:
+    /// what it said when it was looked for counts once (#273).
     fn get(&self) -> Option<f32> {
-        let (mut min, mut cur, mut max) = (0u32, 0u32, 0u32);
-        let ok = unsafe { GetMonitorBrightness(self.monitor.hPhysicalMonitor, &mut min, &mut cur, &mut max) } != 0;
-        (ok && max > min).then(|| (cur.clamp(min, max) - min) as f32 / (max - min) as f32)
+        self.said.take().or_else(|| {
+            let (mut min, mut cur, mut max) = (0u32, 0u32, 0u32);
+            let ok = unsafe { GetMonitorBrightness(self.monitor.hPhysicalMonitor, &mut min, &mut cur, &mut max) } != 0;
+            level(min, cur, max).filter(|_| ok)
+        })
     }
 
     fn set(&self, v: f32) -> bool {
         let target = self.min + ((self.max - self.min) as f32 * v.clamp(0.0, 1.0)).round() as u32;
-        unsafe { SetMonitorBrightness(self.monitor.hPhysicalMonitor, target) != 0 }
+        let ask = || unsafe { SetMonitorBrightness(self.monitor.hPhysicalMonitor, target) != 0 };
+        self.said.set(None);
+        ask() || {
+            std::thread::sleep(DDC_PAUSE);
+            ask()
+        }
     }
 }
 
@@ -393,8 +414,8 @@ fn probe_ddc_monitor(h: HMONITOR) -> (Vec<Ddc>, Option<bool>) {
         let (mut min, mut cur, mut max) = (0u32, 0u32, 0u32);
         let ok = unsafe { GetMonitorBrightness(monitor.hPhysicalMonitor, &mut min, &mut cur, &mut max) } != 0;
         answered |= ok;
-        if ok && max > min {
-            out.push(Ddc { monitor, min, max });
+        if let Some(v) = level(min, cur, max).filter(|_| ok) {
+            out.push(Ddc { monitor, min, max, said: Cell::new(Some(v)) });
         } else {
             unsafe {
                 let _ = DestroyPhysicalMonitors(&[monitor]);
@@ -431,6 +452,7 @@ fn ddc_screens(connected: &[(HMONITOR, MonitorKey)]) -> Vec<Ddc> {
 #[cfg(test)]
 mod screen_tests {
     use super::*;
+    use windows::Win32::Foundation::HANDLE;
 
     #[test]
     fn brightness_goes_through_the_screens_built_in_first() {
@@ -569,6 +591,16 @@ mod screen_tests {
         assert!(!remember_ddc_result(&mut run, device, false));
         assert!(!remember_ddc_result(&mut run, "", false));
         assert!(run.counts.is_empty());
+    }
+
+    #[test]
+    fn a_monitor_is_not_asked_again_right_after_it_was_found() {
+        // This handle is no monitor: asked, it fails as a busy one does (#273).
+        let found = |v| Ddc { monitor: PHYSICAL_MONITOR { hPhysicalMonitor: HANDLE(0xFFFF as *mut _), ..Default::default() }, min: 0, max: 100, said: Cell::new(Some(v)) };
+        let d = Display { wmi: None, built_in: false, ddc: vec![found(0.3), found(0.7)], chosen: Some(Screen::External(1)), monitors: Vec::new(), looked: None };
+        assert_eq!(d.brightness(), Some(0.7));
+        // From then on it is asked.
+        assert_eq!(d.brightness(), None);
     }
 
     #[test]

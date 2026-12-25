@@ -151,7 +151,7 @@ fn after(text: &str, at: usize) -> usize {
     text[at..].chars().next().map_or(at, |c| at + c.len_utf8())
 }
 
-fn word_start(text: &str, at: usize) -> usize {
+pub(super) fn word_start(text: &str, at: usize) -> usize {
     let words = text[..at].trim_end_matches(char::is_whitespace);
     words.char_indices().rev().find(|(_, c)| c.is_whitespace()).map_or(0, |(i, c)| i + c.len_utf8())
 }

@@ -61,6 +61,14 @@ pub fn prefer(list: &[SessionState], player: &str) -> Option<usize> {
         .map(|(i, _)| i)
 }
 
+/// The session the user switched to by hand at `since` (#261): it stays until
+/// another one starts to play after that.
+pub fn held(list: &[SessionState], hand: Option<usize>, since: u64) -> Option<usize> {
+    let i = hand.filter(|i| *i < list.len())?;
+    let newer = list.iter().enumerate().any(|(j, s)| j != i && s.playing && s.last_active_ms > since);
+    (!newer).then_some(i)
+}
+
 /// How many times to look again for art that a player sends late.
 pub const ART_RETRIES: u8 = 4;
 
@@ -98,6 +106,17 @@ mod tests {
         assert_eq!(prefer(&list, "Spotify.exe"), None, "not open: the usual rule picks");
         let both = [session("ytm.exe", false, 90), session("ytm.exe", true, 10)];
         assert_eq!(prefer(&both, "ytm.exe"), Some(1), "its playing session first");
+    }
+
+    #[test]
+    fn a_player_switched_to_stays_until_another_starts() {
+        let list = [session("Spotify.exe", true, 10), session("Chrome", true, 50)];
+        assert_eq!(held(&list, Some(0), 60), Some(0), "the browser played already");
+        assert_eq!(held(&[session("Spotify.exe", false, 10), session("Chrome", true, 50)], Some(0), 60), Some(0), "paused by hand: still there to resume");
+        assert_eq!(held(&[session("Spotify.exe", true, 10), session("Chrome", true, 70)], Some(0), 60), None, "a new video started");
+        assert_eq!(held(&[session("Spotify.exe", true, 70), session("Chrome", true, 50)], Some(0), 60), Some(0), "its own start doesn't count");
+        assert_eq!(held(&list, None, 60), None);
+        assert_eq!(held(&list, Some(5), 60), None);
     }
 
     #[test]

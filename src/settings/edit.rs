@@ -107,25 +107,43 @@ fn value_end(lines: &[String], i: usize) -> usize {
     i
 }
 
+/// Why a setting wasn't saved.
+#[derive(Debug)]
+pub enum SaveError {
+    /// The file can't be read or written: PixelPerch was put where only
+    /// administrators may write, say (#279).
+    Disk(String),
+    /// The settings file would be wrong, or already is.
+    Refused(String),
+}
+
+impl std::fmt::Display for SaveError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            SaveError::Disk(e) | SaveError::Refused(e) => f.write_str(e),
+        }
+    }
+}
+
 /// Sets one key in config.toml on disk (the island reloads it by itself).
 /// Refuses a change the config would reject; returns the new config.
-pub fn save_key(table: &str, key: &str, value: &str) -> Result<crate::config::Config, String> {
+pub fn save_key(table: &str, key: &str, value: &str) -> Result<crate::config::Config, SaveError> {
     save_keys(table, &[(key, value)])
 }
 
 /// Sets several keys of one table at once.
-pub fn save_keys(table: &str, keys: &[(&str, &str)]) -> Result<crate::config::Config, String> {
+pub fn save_keys(table: &str, keys: &[(&str, &str)]) -> Result<crate::config::Config, SaveError> {
     let path = crate::config::config_path();
     let old = match std::fs::read_to_string(&path) {
         Ok(t) => t,
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => String::new(),
         // Locked or damaged: writing now would lose every other setting.
-        Err(e) => return Err(format!("can't read the settings: {e}")),
+        Err(e) => return Err(SaveError::Disk(format!("can't read the settings: {e}"))),
     };
     let new = keys.iter().fold(old, |text, (key, value)| set_value(&text, table, key, value));
-    let cfg = crate::config::parse(&new).map_err(|e| format!("refused {table} {keys:?}: {e}"))?;
+    let cfg = crate::config::parse(&new).map_err(|e| SaveError::Refused(format!("refused {table} {keys:?}: {e}")))?;
     let tmp = path.with_extension("toml.tmp");
-    std::fs::write(&tmp, &new).and_then(|_| std::fs::rename(&tmp, &path)).map_err(|e| format!("save failed: {e}"))?;
+    std::fs::write(&tmp, &new).and_then(|_| std::fs::rename(&tmp, &path)).map_err(|e| SaveError::Disk(format!("save failed: {e}")))?;
     Ok(cfg)
 }
 

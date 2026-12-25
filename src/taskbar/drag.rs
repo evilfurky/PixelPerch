@@ -151,7 +151,9 @@ impl Host {
                 if groups.iter().any(|g| g.key.starts_with("pin:")) {
                     self.icons.clear();
                 }
-                self.load_pins();
+                // The same pins in another order: nothing to read again, which
+                // could hold up the drag at every step (#183).
+                self.tasks.move_pin(a, b);
             }
             (None, None) => self.tasks.move_group(&key, &target.key),
             // Pinned apps stay in front of the rest.

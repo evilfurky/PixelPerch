@@ -387,7 +387,7 @@ impl Panel for AiPanel {
                     crate::settings::window::reread();
                     ctx.tx.send(AppEvent::ConfigChanged);
                 }
-                Err(err) => crate::log::debug(&err),
+                Err(err) => crate::log::debug(&err.to_string()),
             }
         }
         true

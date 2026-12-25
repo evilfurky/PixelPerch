@@ -11,6 +11,7 @@ pub mod pages;
 pub mod panel;
 pub mod pdf;
 pub mod picker;
+mod shade;
 
 use capture::{Saved, Thumb};
 

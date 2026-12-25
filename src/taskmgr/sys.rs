@@ -6,13 +6,12 @@ use std::ffi::c_void;
 
 use windows::Wdk::System::SystemInformation::{NtQuerySystemInformation, SystemProcessInformation};
 use windows::Win32::Foundation::{
-    CloseHandle, ERROR_ACCESS_DENIED, FILETIME, FreeLibrary, HMODULE, STATUS_INFO_LENGTH_MISMATCH, UNICODE_STRING,
+    CloseHandle, ERROR_ACCESS_DENIED, FILETIME, LUID, STATUS_INFO_LENGTH_MISMATCH, UNICODE_STRING,
 };
 use windows::Win32::Graphics::Dxgi::{CreateDXGIFactory1, IDXGIFactory1};
 use windows::Win32::NetworkManagement::IpHelper::{FreeMibTable, GetIfTable2, MIB_IF_TABLE2};
 use windows::Win32::NetworkManagement::Ndis::IfOperStatusUp;
 use windows::Win32::Storage::FileSystem::{GetFileVersionInfoSizeW, GetFileVersionInfoW, VerQueryValueW};
-use windows::Win32::System::LibraryLoader::{GetProcAddress, LoadLibraryW};
 use windows::Win32::System::Performance::{
     PDH_FMT_COUNTERVALUE, PDH_FMT_COUNTERVALUE_ITEM_W, PDH_FMT_DOUBLE, PDH_HCOUNTER, PDH_HQUERY, PDH_MORE_DATA,
     PdhAddEnglishCounterW, PdhCloseQuery, PdhCollectQueryData, PdhGetFormattedCounterArrayW,
@@ -23,7 +22,7 @@ use windows::Win32::System::Threading::{
     GetSystemTimes, OpenProcess, PROCESS_NAME_WIN32, PROCESS_QUERY_LIMITED_INFORMATION, PROCESS_TERMINATE,
     QueryFullProcessImageNameW,
 };
-use windows::core::{HSTRING, PCWSTR, PWSTR, s, w};
+use windows::core::{HSTRING, PCWSTR, PWSTR, w};
 
 use super::calc::{ProcId, ProcRaw};
 
@@ -236,72 +235,87 @@ impl Drop for Pdh {
     }
 }
 
-/// Low part of the LUID of the first NVIDIA adapter, if there is one.
-pub fn nvidia_luid() -> Option<u32> {
+/// The LUID of the first NVIDIA adapter, if there is one.
+pub fn nvidia_luid() -> Option<LUID> {
     const NVIDIA: u32 = 0x10DE;
     let f: IDXGIFactory1 = unsafe { CreateDXGIFactory1() }.ok()?;
     (0..8).find_map(|i| {
         let d = unsafe { f.EnumAdapters1(i).ok()?.GetDesc1().ok()? };
-        (d.VendorId == NVIDIA).then_some(d.AdapterLuid.LowPart)
+        (d.VendorId == NVIDIA).then_some(d.AdapterLuid)
     })
 }
 
-type NvmlFn0 = unsafe extern "C" fn() -> i32;
-type NvmlHandle = unsafe extern "C" fn(u32, *mut *mut c_void) -> i32;
-type NvmlTemp = unsafe extern "C" fn(*mut c_void, u32, *mut u32) -> i32;
-
-/// NVIDIA temperature through nvml.dll, loaded at runtime.
-pub struct Nvml {
-    lib: HMODULE,
-    device: *mut c_void,
-    temp: NvmlTemp,
-    shutdown: NvmlFn0,
-}
-
-impl Nvml {
-    pub fn load() -> Option<Nvml> {
-        let lib = unsafe { LoadLibraryW(w!("nvml.dll")) }.ok()?;
-        let n = unsafe { Self::bind(lib) };
-        if n.is_none() {
-            unsafe {
-                let _ = FreeLibrary(lib);
-            }
-        }
-        n
-    }
-
-    unsafe fn bind(lib: HMODULE) -> Option<Nvml> {
-        unsafe {
-            let init: NvmlFn0 = std::mem::transmute(GetProcAddress(lib, s!("nvmlInit_v2"))?);
-            let handle: NvmlHandle = std::mem::transmute(GetProcAddress(lib, s!("nvmlDeviceGetHandleByIndex_v2"))?);
-            let temp: NvmlTemp = std::mem::transmute(GetProcAddress(lib, s!("nvmlDeviceGetTemperature"))?);
-            let shutdown: NvmlFn0 = std::mem::transmute(GetProcAddress(lib, s!("nvmlShutdown"))?);
-            if init() != 0 {
-                return None;
-            }
-            let mut device = std::ptr::null_mut();
-            if handle(0, &mut device) != 0 {
-                shutdown();
-                return None;
-            }
-            Some(Nvml { lib, device, temp, shutdown })
-        }
-    }
-
-    pub fn temperature(&self) -> Option<u32> {
-        const NVML_TEMPERATURE_GPU: u32 = 0;
-        let mut t = 0u32;
-        (unsafe { (self.temp)(self.device, NVML_TEMPERATURE_GPU, &mut t) } == 0).then_some(t)
+/// The low LUID parts of every NPU adapter, through DXCore. MCDM devices
+/// never appear in DXGI, so the factory's hardware-type attribute is the
+/// only way to find them. Empty without an NPU.
+pub fn npu_luids() -> Vec<u32> {
+    use windows::Win32::Graphics::DXCore::{DXCoreCreateAdapterFactory, IDXCoreAdapter, IDXCoreAdapterFactory, IDXCoreAdapterList, InstanceLuid};
+    // dxcore_interface.h: the windows crate doesn't carry these constants.
+    const NPU: windows::core::GUID = windows::core::GUID::from_values(0xd46140c4, 0xadd7, 0x451b, [0x9e, 0x56, 0x06, 0xfe, 0x8c, 0x3b, 0x58, 0xed]);
+    unsafe {
+        let Ok(factory) = DXCoreCreateAdapterFactory::<IDXCoreAdapterFactory>() else { return Vec::new() };
+        let Ok(list) = factory.CreateAdapterList::<IDXCoreAdapterList>(&[NPU]) else { return Vec::new() };
+        (0..list.GetAdapterCount())
+            .filter_map(|i| {
+                let adapter = list.GetAdapter::<IDXCoreAdapter>(i).ok()?;
+                if !adapter.IsPropertySupported(InstanceLuid) {
+                    return None;
+                }
+                let mut luid = windows::Win32::Foundation::LUID::default();
+                adapter.GetProperty(InstanceLuid, size_of_val(&luid), (&mut luid as *mut _) as *mut c_void).ok()?;
+                Some(luid.LowPart)
+            })
+            .collect()
     }
 }
 
-impl Drop for Nvml {
-    fn drop(&mut self) {
-        unsafe {
-            (self.shutdown)();
-            let _ = FreeLibrary(self.lib);
-        }
+/// What Windows' own Task Manager reads (documented in d3dkmthk.h).
+/// NVIDIA's library gives the same, but leaves 20 MB behind when unloaded.
+pub fn gpu_temperature(luid: LUID) -> Option<u32> {
+    #[repr(C)]
+    struct Open {
+        luid: LUID,
+        adapter: u32,
     }
+    #[repr(C)]
+    struct Query {
+        adapter: u32,
+        kind: u32,
+        data: *mut c_void,
+        size: u32,
+    }
+    /// D3DKMT_ADAPTER_PERFDATA
+    #[repr(C)]
+    #[derive(Default)]
+    struct Perf {
+        index: u32,
+        memory: [u64; 5],
+        fan_rpm: u32,
+        power: u32,
+        /// In tenths of a degree.
+        temperature: u32,
+        power_state_override: u8,
+    }
+    #[link(name = "gdi32")]
+    unsafe extern "system" {
+        fn D3DKMTOpenAdapterFromLuid(open: *mut Open) -> i32;
+        fn D3DKMTQueryAdapterInfo(query: *const Query) -> i32;
+        fn D3DKMTCloseAdapter(adapter: *const u32) -> i32;
+    }
+    const ADAPTER_PERF_DATA: u32 = 62;
+    let mut open = Open { luid, adapter: 0 };
+    let mut perf = Perf::default();
+    let read = unsafe {
+        if D3DKMTOpenAdapterFromLuid(&mut open) < 0 {
+            return None;
+        }
+        let query = Query { adapter: open.adapter, kind: ADAPTER_PERF_DATA, data: (&raw mut perf).cast(), size: size_of::<Perf>() as u32 };
+        let read = D3DKMTQueryAdapterInfo(&query) >= 0;
+        D3DKMTCloseAdapter(&open.adapter);
+        read
+    };
+    // Drivers that can't tell say 0.
+    (read && perf.temperature > 0).then_some((perf.temperature + 5) / 10)
 }
 
 /// Full Win32 path of a process's exe (None for protected processes).
@@ -398,6 +412,36 @@ impl Names {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// What opening each source again and again leaves behind:
+    /// cargo test live_memory_of_the_sources -- --ignored --nocapture
+    #[test]
+    #[ignore]
+    fn live_memory_of_the_sources() {
+        use crate::render::device::tests::memory;
+        fn many(what: &str, job: impl Fn() + Copy + Send + 'static) {
+            for round in 1..=3 {
+                let t = std::time::Instant::now();
+                for _ in 0..20 {
+                    std::thread::spawn(job).join().unwrap();
+                }
+                println!("{what} {}: {} ({} ms each)", round * 20, memory(), t.elapsed().as_millis() / 20);
+            }
+        }
+        println!("at first: {}", memory());
+        many("thread", || {});
+        many("processes", || drop(ProcReader::default().read()));
+        many("graphics card", || { let _ = nvidia_luid(); });
+        many("npu", || { let _ = npu_luids(); });
+        many("network", || { let _ = net_octets(); });
+        many("counters opened", || { let _ = Pdh::open(); });
+        many("counters read", || {
+            if let Some(p) = Pdh::open() {
+                p.collect();
+            }
+        });
+        many("temperature", || { let _ = nvidia_luid().and_then(gpu_temperature); });
+    }
 
     #[test]
     fn a_name_ends_at_its_first_zero() {

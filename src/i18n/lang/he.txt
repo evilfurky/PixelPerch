@@ -135,8 +135,10 @@ Default apps	יישומי ברירת מחדל
 Delete it?	למחוק?
 Delete settings and history too	מחק גם הגדרות והיסטוריה
 Desktop PCs only	למחשבים שולחניים בלבד
+Device Manager	מנהל ההתקנים
 Disconnect	התנתק
 Disconnected	מנותק
+Disk Management	ניהול דיסקים
 Display	תצוגה
 Down and up beside the icon, every second	הורדה והעלאה ליד הסמל, בכל שנייה
 Drag all	גרור הכול
@@ -153,6 +155,7 @@ End	סיים
 End task	סיים משימה
 Energy saver	חיסכון באנרגיה
 Enter opens  ·  Ctrl+Enter shows the folder  ·  Esc closes	Enter פותח  ·  Ctrl+Enter מציג את התיקייה  ·  Esc סוגר
+Environment variables	משתני סביבה
 Events from the calendars you use	אירועים מלוחות השנה שבהם אתה משתמש
 Every screen	כל המסכים
 Extend	הרחב
@@ -198,6 +201,7 @@ GitHub couldn't be asked	לא ניתן היה לפנות ל-GitHub
 Glass	זכוכית
 Google Calendar, Outlook or Todoist, by their secret link	Google Calendar, ‏Outlook או Todoist, לפי הקישור הסודי שלהם
 Graphite	גרפיט
+Group Policy	מדיניות קבוצתית
 Hang from the edge like the notch, or float above it	תלויה מהקצה כמו האי, או צפה מעליו
 Hanging	תלוי
 Hanging joins the top edge like a laptop notch	תלוי מתחבר לקצה העליון כמו מגרעת במסך של מחשב נייד
@@ -265,6 +269,7 @@ Line on Show desktop	קו ב"הצג את שולחן העבודה"
 Links	קישורים
 Live captions	כתוביות חיות
 Loading controls…	טוען פקדים…
+Local Security Policy	מדיניות אבטחה מקומית
 Location	מיקום
 Lock screen	מסך נעילה
 Look for updates	חפש עדכונים
@@ -306,12 +311,14 @@ Music	מוזיקה
 Muted	מושתק
 Muted apps	יישומים מושתקים
 NET	רשת
+NPU	NPU
 Narrator	קריין
 Nature	טבע
 Nearby sharing	שיתוף בקרבת מקום
 Needs Office or LibreOffice (free)	נדרש Office או LibreOffice (חינמי)
 Needs a password: opening Windows' Wi-Fi list	נדרשת סיסמה: פותח את רשימת ה-Wi-Fi של Windows
 Network and internet	רשת ואינטרנט
+Network connections	חיבורי רשת
 Network on the dock	רשת בתחנת העגינה
 Network speed always shown	מהירות הרשת מוצגת תמיד
 Never	אף פעם
@@ -349,6 +356,8 @@ Not converted: {}	לא הומר: {}
 Not converted: {} and {} more	לא הומרו: {} ועוד {}
 Not read yet	עדיין לא נקרא
 Not set up	לא הוגדר
+Not saved. PixelPerch can't write to its folder: {}	לא נשמר. PixelPerch לא יכול לכתוב לתיקייה שלו: {}
+Not saved. There is a mistake in config.toml.	לא נשמר. יש שגיאה ב-config.toml.
 Not supported on this Windows build	לא נתמך בגרסת Windows זו
 Not there now	לא נמצא כרגע
 Notch	מגרעת
@@ -378,7 +387,7 @@ Office couldn't be started	לא ניתן היה להפעיל את Office
 Office couldn't convert that file	Office לא הצליח להמיר את הקובץ
 Office took too long	Office לקח יותר מדי זמן
 On	מופעל
-On GitHub, every 10 minutes; they are installed when you say so	ב-GitHub, כל 10 דקות; הם מותקנים רק כשתבקש
+On GitHub, every hour; they are installed when you say so	ב-GitHub, כל שעה; הם מותקנים רק כשתבקש
 On the closed island, between the cover and the bars	באי הסגור, בין העטיפה לפסים
 On the island, 10 minutes before each one starts	באי, 10 דקות לפני תחילת כל אחד
 On the left, under “Settings for my calendars”, pick a calendar.	בצד שמאל, תחת "Settings for my calendars", בחר לוח שנה.
@@ -427,7 +436,7 @@ PixelPerch is running	PixelPerch פועל
 PixelPerch is still in use: {}	PixelPerch עדיין בשימוש: {}
 PixelPerch is still running and couldn't be closed: {}	PixelPerch עדיין פועל ולא ניתן היה לסגור אותו: {}
 PixelPerch isn't in that folder any more	PixelPerch כבר לא נמצא בתיקייה זו
-PixelPerch needs Windows 11.	PixelPerch דורש Windows 11.
+PixelPerch needs Windows 11, or Windows 10 version 2004 or later.	PixelPerch דורש Windows 11, או Windows 10 גרסה 2004 ואילך.
 PixelPerch's controls on the island, or Windows' quick settings	הפקדים של PixelPerch באי, או ההגדרות המהירות של Windows
 PixelPerch's own dock	תחנת העגינה של PixelPerch
 Player to follow	נגן למעקב
@@ -436,10 +445,12 @@ Pop up when Windows' banners are off	הצג גם כשהבאנרים של Windows
 Popup time	משך החלון הקופץ
 Popups	חלונות קופצים
 Power and battery	צריכת חשמל וסוללה
+Power plans	תוכניות צריכת חשמל
 Press Enter to save	הקש Enter כדי לשמור
 Preview files with Space	תצוגה מקדימה של קבצים עם רווח
 Printers and scanners	מדפסות וסורקים
 Privacy and security	פרטיות ואבטחה
+Programs and Features	תוכניות ותכונות
 Project	הקרנה
 Project page	דף הפרויקט
 Push the pointer against the edge to bring the dock back	דחוף את המצביע אל הקצה כדי להחזיר את תחנת העגינה
@@ -508,6 +519,7 @@ Solid when closed	אטום במצב סגור
 Some files are still in use: {}	חלק מהקבצים עדיין בשימוש: {}
 Song title on the closed island	שם השיר באי הסגור
 Sound	קול
+Sound devices	התקני שמע
 Sound on the dock	קול בתחנת העגינה
 Sound output	פלט קול
 Space	חלל
@@ -527,6 +539,7 @@ Storage	אחסון
 Sunset	שקיעה
 Support PixelPerch	תמוך ב-PixelPerch
 Synced lyrics	מילים מסונכרנות
+System properties	מאפייני מערכת
 Tabs	כרטיסיות
 Task Manager	מנהל המשימות
 Task Manager order	סדר במנהל המשימות
@@ -676,6 +689,7 @@ Windows didn't change the mobile hotspot	Windows לא שינה את הנקודה
 Windows didn't take the certificate	Windows לא קיבל את האישור
 Windows didn't take the picture	Windows לא קיבל את התמונה
 Windows didn't turn {} on	Windows לא הפעיל את {}
+Windows features	תכונות Windows
 Windows go under the dock	חלונות נכנסים מתחת לתחנת העגינה
 Windows has no support for this file's format	Windows לא תומך בפורמט של הקובץ
 Windows hasn't found your Bluetooth devices. If its own Bluetooth page keeps searching too, Windows can look for the problem.	Windows לא מצא את התקני ה-Bluetooth שלך. אם גם דף ה-Bluetooth שלו ממשיך לחפש, Windows יכול לאתר את הבעיה.
@@ -683,6 +697,7 @@ Windows kept {} on	Windows השאיר את {} מופעל
 Windows notifications in the island	הודעות Windows באי
 Windows refused the change	Windows דחה את השינוי
 Windows refused the change ({})	Windows דחה את השינוי ({})
+Windows tool	כלי של Windows
 Windows' folder wasn't found	התיקייה של Windows לא נמצאה
 Windows' picture support is missing	התמיכה של Windows בתמונות חסרה
 Windows' search isn't running, so files are left out	החיפוש של Windows לא פועל, ולכן קבצים לא נכללים
@@ -741,7 +756,26 @@ From the top	מלמעלה
 Icons on a side dock	סמלים בדוק צדדי
 Start at the top and add below, or centred along the side	להתחיל מלמעלה ולהוסיף מתחת, או למרכז לאורך הצד
 Player doesn't report progress	הנגן אינו מדווח על התקדמות
+Date on the island's clock	התאריך בשעון האי
+Day and month	יום וחודש
+Only open apps	פתוחים בלבד
+Other screen	מסך אחר
+Shown beside the time; Windows means your short date	מוצג לצד השעה; Windows פירושו התאריך הקצר שלך
+Weekday	יום בשבוע
 Lyrics on closed island	מילים באי הסגורה
 Show the current line on the closed island while playing	הצגת השורה הנוכחית באי הסגורה בזמן הניגון
 Always show clock in fullscreen	הצג שעון תמיד במסך מלא
 Keeps the clock pill visible even when a fullscreen app is open	שומר את גלולת השעון גלויה גם כשיישום במסך מלא פתוח
+IME mode	מצב IME
+Whether a Chinese, Japanese or Korean keyboard types its own letters or English	האם מקלדת סינית, יפנית או קוריאנית כותבת באותיות שלה או באנגלית
+Which one?	איזה מהם?
+Backup	גיבוי
+Settings, notes, tasks and reminders in one file	הגדרות, פתקים, משימות ותזכורות בקובץ אחד
+Export	ייצוא
+Restore	שחזור
+Restore and restart	שחזור והפעלה מחדש
+Saved. Anyone who has the file can read the notes in it.	נשמר. כל מי שהקובץ אצלו יכול לקרוא את הפתקים שבו.
+This replaces your settings, notes, tasks and reminders.	הפעולה מחליפה את ההגדרות, הפתקים, המשימות והתזכורות שלך.
+The backup couldn't be saved.	לא ניתן היה לשמור את הגיבוי.
+This is no PixelPerch backup, or it is damaged.	זה אינו גיבוי של PixelPerch, או שהוא פגום.
+The backup couldn't be restored. Nothing was changed.	לא ניתן היה לשחזר את הגיבוי. דבר לא השתנה.

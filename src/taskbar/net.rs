@@ -183,7 +183,7 @@ impl Host {
         self.show_speed(Some(rates));
     }
 
-    fn stop_speed(&mut self) {
+    pub(super) fn stop_speed(&mut self) {
         if let Some(sp) = self.speed.take()
             && let Some(b) = self.bars.get(sp.bar)
         {

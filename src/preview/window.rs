@@ -11,7 +11,7 @@ use windows::Win32::Graphics::Gdi::{MONITOR_DEFAULTTONEAREST, MonitorFromWindow}
 use windows::Win32::System::LibraryLoader::GetModuleHandleW;
 use windows::Win32::UI::WindowsAndMessaging::{
     CS_DBLCLKS, CreateWindowExW, DefWindowProcW, DestroyWindow, GWLP_USERDATA, GetClientRect, GetWindowLongPtrW, HWND_TOPMOST, IDC_ARROW, LoadCursorW, MA_NOACTIVATE,
-    PostMessageW, RegisterClassExW, SWP_NOACTIVATE, SWP_SHOWWINDOW, SetWindowLongPtrW, SetWindowPos, WM_LBUTTONDBLCLK, WM_LBUTTONUP, WM_MOUSEACTIVATE, WM_MOUSEWHEEL,
+    PostMessageW, RegisterClassExW, SWP_NOACTIVATE, SWP_SHOWWINDOW, SetWindowLongPtrW, SetWindowPos, WM_LBUTTONDBLCLK, WM_LBUTTONDOWN, WM_LBUTTONUP, WM_MOUSEACTIVATE, WM_MOUSEWHEEL,
     WNDCLASSEXW, WS_EX_NOACTIVATE, WS_EX_NOREDIRECTIONBITMAP, WS_EX_TOOLWINDOW, WS_EX_TOPMOST, WS_POPUP,
 };
 use windows::core::{BOOL, PCWSTR, Result, w};
@@ -157,6 +157,12 @@ unsafe extern "system" fn wndproc(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) 
         };
         match msg {
             WM_MOUSEACTIVATE => LRESULT(MA_NOACTIVATE as isize),
+            WM_LBUTTONDOWN => {
+                // A new click. The last double click may have closed its
+                // window before the button was let go.
+                TWICE.set(false);
+                LRESULT(0)
+            }
             WM_LBUTTONUP => {
                 let mut r = Default::default();
                 let _ = GetClientRect(hwnd, &mut r);
@@ -421,6 +427,48 @@ mod tests {
     #[test]
     fn long_lines_go_on_below_and_empty_ones_stay() {
         assert_eq!(lines("0123456789ab\n\nx\ty", 10), ["0123456789", "ab", "", "x    y"]);
+    }
+
+    /// A double click opens an item and closes the preview before the button
+    /// is let go: the next preview's first click still counts.
+    #[test]
+    fn a_double_click_that_closed_the_last_preview_takes_no_click_from_the_next() {
+        use windows::Win32::UI::WindowsAndMessaging::{HWND_MESSAGE, MSG, PM_REMOVE, PeekMessageW, SendMessageW};
+        register_class();
+        unsafe {
+            let instance = GetModuleHandleW(None).unwrap();
+            let make = |class: PCWSTR, parent: Option<HWND>| CreateWindowExW(Default::default(), class, None, WS_POPUP, 0, 0, 400, 400, parent, None, Some(instance.into()), None).unwrap();
+            let island = make(w!("STATIC"), Some(HWND_MESSAGE));
+            let preview = || {
+                let h = make(CLASS, None);
+                SetWindowLongPtrW(h, GWLP_USERDATA, island.0 as isize);
+                h
+            };
+            let at = LPARAM((200 << 16) | 100);
+            let send = |h: HWND, m: u32| SendMessageW(h, m, None, Some(at));
+            let told = || {
+                let mut msg = MSG::default();
+                std::iter::from_fn(|| PeekMessageW(&mut msg, Some(island), WM_APP_PREVIEW, WM_APP_PREVIEW, PM_REMOVE).as_bool().then(|| Signal::from_id(msg.wParam.0).unwrap())).collect::<Vec<_>>()
+            };
+            let first = preview();
+            for m in [WM_LBUTTONDOWN, WM_LBUTTONUP, WM_LBUTTONDBLCLK] {
+                send(first, m);
+            }
+            assert_eq!(told(), [Signal::Click, Signal::Twice]);
+            let _ = DestroyWindow(first);
+            let next = preview();
+            for m in [WM_LBUTTONDOWN, WM_LBUTTONUP] {
+                send(next, m);
+            }
+            assert_eq!(told(), [Signal::Click]);
+            // Let go in the same window, a double click is still one thing.
+            for m in [WM_LBUTTONDBLCLK, WM_LBUTTONUP] {
+                send(next, m);
+            }
+            assert_eq!(told(), [Signal::Twice]);
+            let _ = DestroyWindow(next);
+            let _ = DestroyWindow(island);
+        }
     }
 
     #[test]

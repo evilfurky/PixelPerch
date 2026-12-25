@@ -3,9 +3,7 @@
 
 use std::sync::Once;
 
-use windows::Foundation::Numerics::Vector2;
 use windows::Win32::Foundation::{HWND, LPARAM, LRESULT, POINT, WPARAM};
-use windows::Win32::Graphics::Direct2D::ID2D1Bitmap1;
 use windows::Win32::System::LibraryLoader::GetModuleHandleW;
 use windows::Win32::UI::Input::KeyboardAndMouse::{SetFocus, VK_ESCAPE, VK_RETURN};
 use windows::Win32::UI::WindowsAndMessaging::{
@@ -16,27 +14,18 @@ use windows::Win32::UI::WindowsAndMessaging::{
 use windows::core::{PCWSTR, Result, w};
 
 use super::capture::{Shot, windows as open_windows};
-use crate::config::{Backdrop, Rgba, Theme};
+use super::shade::{Look, Shade};
+use crate::config::Theme;
 use crate::events::WM_APP_PICKER;
 use crate::layout::{RectF, RectI};
 use crate::monitors::{self, MonitorInfo};
 use crate::render::device::RenderDevice;
-use crate::render::image::upload_pbgra;
-use crate::render::island::IslandVisual;
-use crate::ui::painter::{Align, TextCache, TextStyle, draw_on};
+use crate::ui::painter::TextCache;
 
 const CLASS: PCWSTR = w!("PixelPerchPicker");
-const HINT: &str = k!("Drag over an area, or click a window  ·  Enter takes everything  ·  Esc");
 
 /// Less movement than this (px) is a click, not an area.
 const CLICK: i32 = 4;
-const SHADE: Rgba = Rgba(0, 0, 0, 0x73);
-const PILL: Rgba = Rgba(0x1C, 0x1C, 0x1E, 0xE6);
-const WHITE: Rgba = Rgba(0xFF, 0xFF, 0xFF, 0xFF);
-/// Sizes in DIP.
-const LINE: f32 = 1.5;
-const PILL_H: f32 = 32.0;
-const LABEL_H: f32 = 24.0;
 
 /// What the picker's window tells the island's.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -109,15 +98,13 @@ unsafe extern "system" fn wndproc(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) 
 
 pub struct Picker {
     hwnd: HWND,
-    visual: IslandVisual,
+    shade: Shade,
     shot: Shot,
-    picture: ID2D1Bitmap1,
     windows: Vec<RectI>,
     screens: Vec<MonitorInfo>,
     from: Option<(i32, i32)>,
     at: (i32, i32),
-    /// What is bright now, and whether an area is being dragged.
-    shown: Option<(RectI, bool)>,
+    shown: Option<Look>,
     /// The window that had the keyboard before.
     prev: HWND,
 }
@@ -127,7 +114,8 @@ impl Picker {
         register_class();
         let all = shot.at;
         let windows = open_windows();
-        let picture = upload_pbgra(dev, all.width() as u32, all.height() as u32, &shot.px)?;
+        let screens = monitors::enumerate();
+        let scale = screens.iter().map(|m| m.scale).fold(1.0, f32::max);
         let (w, h) = (all.width(), all.height());
         unsafe {
             let mut pt = POINT::default();
@@ -135,17 +123,13 @@ impl Picker {
             let ex = WS_EX_TOOLWINDOW | WS_EX_TOPMOST | WS_EX_NOREDIRECTIONBITMAP;
             let instance = GetModuleHandleW(None)?.into();
             let hwnd = CreateWindowExW(ex, CLASS, w!("PixelPerch screenshot"), WS_POPUP, all.left, all.top, w, h, None, None, Some(instance), None)?;
-            let visual = IslandVisual::new(dev, hwnd).inspect_err(|_| {
+            let shade = Shade::new(dev, hwnd, &shot, scale, text, theme).inspect_err(|_| {
                 let _ = DestroyWindow(hwnd);
             })?;
             let prev = GetForegroundWindow();
             // From here on dropping it destroys the window.
             let mut p =
-                Picker { hwnd, visual, shot, picture, windows, screens: monitors::enumerate(), from: None, at: (pt.x, pt.y), shown: None, prev };
-            let size = Vector2 { x: w as f32, y: h as f32 };
-            p.visual.set_theme(&Theme { backdrop: Backdrop::Solid, tint: Rgba(0, 0, 0, 0xFF), ..theme.clone() })?;
-            p.visual.resize_content(dev, size.x, size.y)?;
-            p.visual.set_shape(size, Vector2 { x: 0.0, y: 0.0 }, 0.0, None, 0.0, false)?;
+                Picker { hwnd, shade, shot, windows, screens, from: None, at: (pt.x, pt.y), shown: None, prev };
             p.draw(dev, text, theme)?;
             SetWindowPos(hwnd, Some(HWND_TOPMOST), all.left, all.top, w, h, SWP_SHOWWINDOW)?;
             let _ = SetForegroundWindow(hwnd);
@@ -193,51 +177,18 @@ impl Picker {
     }
 
     fn draw(&mut self, dev: &RenderDevice, text: &TextCache, theme: &Theme) -> Result<()> {
-        let part = self.part();
-        let dragging = self.from.is_some();
-        if self.shown == Some((part, dragging)) {
-            return Ok(());
-        }
-        self.shown = Some((part, dragging));
         let all = self.shot.at;
-        let screen = self.screens.iter().find(|m| m.rect.contains(self.at.0, self.at.1));
-        let (s, sr) = screen.map_or((1.0, all), |m| (m.scale, m.rect));
         let local = |r: RectI| RectF { x: (r.left - all.left) as f32, y: (r.top - all.top) as f32, w: r.width() as f32, h: r.height() as f32 };
-        let (full, bright, sr) = (local(all), local(part), local(sr));
-        let picture = &self.picture;
-        let st = TextStyle { size: 13.0 * s, weight: 600, color: WHITE, align: Align::Center, ..TextStyle::default() };
-        // Drawn in px: the screens may differ in scale.
-        draw_on(self.visual.content_surface(), &dev.dwrite, text, theme, 1.0, |p| {
-            p.scaled_image(picture, full);
-            p.round_rect(full, 0.0, SHADE);
-            let line = (LINE * s).round().max(1.0);
-            let edge = RectF { x: bright.x - line, y: bright.y - line, w: bright.w + 2.0 * line, h: bright.h + 2.0 * line };
-            p.round_rect(edge, 0.0, theme.accent);
-            p.push_clip(bright);
-            p.scaled_image(picture, full);
-            p.pop_clip();
-            let size = format!("{} × {}", part.width(), part.height());
-            let w = p.text_width(&size, &st) + 20.0 * s;
-            let label = label_place(bright, (w, LABEL_H * s), 8.0 * s, sr);
-            p.round_rect(label, label.h / 2.0, PILL);
-            p.text(&size, label, &st);
-            if !dragging {
-                let w = p.text_width(crate::i18n::tr(HINT), &st) + 36.0 * s;
-                let pill = RectF { x: sr.x + (sr.w - w) / 2.0, y: sr.y + sr.h * 0.82, w, h: PILL_H * s };
-                p.round_rect(pill, pill.h / 2.0, PILL);
-                p.text(crate::i18n::tr(HINT), pill, &st);
-            }
-        })
+        let screen = self.screens.iter().find(|m| m.rect.contains(self.at.0, self.at.1));
+        let (scale, screen) = screen.map_or((1.0, all), |m| (m.scale, m.rect));
+        let look = Look { part: local(self.part()), screen: local(screen), scale, hint: self.from.is_none() };
+        if self.shown != Some(look) {
+            self.shown = None;
+            self.shade.show(&look, dev, text, theme)?;
+            self.shown = Some(look);
+        }
+        Ok(())
     }
-}
-
-/// Where the size goes: under the part's right end, or inside it when there
-/// is no room below.
-fn label_place(part: RectF, size: (f32, f32), gap: f32, screen: RectF) -> RectF {
-    let below = part.y + part.h + gap;
-    let y = if below + size.1 <= screen.y + screen.h { below } else { part.y + part.h - gap - size.1 };
-    let x = (part.x + part.w - size.0).min(screen.x + screen.w - gap - size.0).max(screen.x + gap);
-    RectF { x, y: y.max(screen.y), w: size.0, h: size.1 }
 }
 
 impl Drop for Picker {
@@ -282,19 +233,120 @@ mod tests {
     }
 
     #[test]
-    fn the_size_stays_on_the_screen() {
-        let screen = RectF { x: 0.0, y: 0.0, w: 1920.0, h: 1080.0 };
-        let l = label_place(RectF { x: 10.0, y: 10.0, w: 300.0, h: 200.0 }, (80.0, 24.0), 8.0, screen);
-        assert_eq!((l.x, l.y), (230.0, 218.0));
-        let l = label_place(screen, (80.0, 24.0), 8.0, screen);
-        assert!(l.y + l.h <= 1080.0 && l.x + l.w <= 1920.0);
-        let tiny = label_place(RectF { x: 0.0, y: 0.0, w: 5.0, h: 5.0 }, (80.0, 24.0), 8.0, screen);
-        assert!(tiny.x >= 0.0);
-    }
-
-    #[test]
     fn signals_come_back_from_their_numbers() {
         assert_eq!(Signal::from_id(Signal::Up as usize), Some(Signal::Up));
         assert_eq!(Signal::from_id(0), None);
     }
-}
+
+    /// New pictures the first screen showed in `secs`.
+    fn frames_shown(secs: u64) -> u32 {
+        use windows::Win32::Graphics::Direct3D::D3D_DRIVER_TYPE_UNKNOWN;
+        use windows::Win32::Graphics::Direct3D11::{D3D11_CREATE_DEVICE_BGRA_SUPPORT, D3D11_SDK_VERSION, D3D11CreateDevice};
+        use windows::Win32::Graphics::Dxgi::{CreateDXGIFactory1, DXGI_OUTDUPL_FRAME_INFO, IDXGIFactory1, IDXGIOutput1};
+        use windows::core::Interface;
+        unsafe {
+            let factory: IDXGIFactory1 = CreateDXGIFactory1().unwrap();
+            let (adapter, output) = (0..).map_while(|i| factory.EnumAdapters1(i).ok()).find_map(|a| a.EnumOutputs(0).ok().map(|o| (a, o))).unwrap();
+            let mut d3d = None;
+            D3D11CreateDevice(&adapter, D3D_DRIVER_TYPE_UNKNOWN, Default::default(), D3D11_CREATE_DEVICE_BGRA_SUPPORT, None, D3D11_SDK_VERSION, Some(&mut d3d), None, None).unwrap();
+            let screen = output.cast::<IDXGIOutput1>().unwrap().DuplicateOutput(&d3d.unwrap()).unwrap();
+            let (end, mut n) = (std::time::Instant::now() + std::time::Duration::from_secs(secs), 0);
+            while std::time::Instant::now() < end {
+                let (mut info, mut got) = (DXGI_OUTDUPL_FRAME_INFO::default(), None);
+                if screen.AcquireNextFrame(100, &mut info, &mut got).is_ok() {
+                    n += if info.LastPresentTime != 0 { info.AccumulatedFrames } else { 0 };
+                    drop(got);
+                    let _ = screen.ReleaseFrame();
+                }
+            }
+            n
+        }
+    }
+
+    /// How smoothly the area follows a quick mouse (#263). Run:
+    /// cargo test live_the_area_follows -- --ignored --nocapture
+    #[test]
+    #[ignore = "covers the screen and moves the pointer for a few seconds"]
+    fn live_the_area_follows_the_pointer() {
+        use std::sync::atomic::{AtomicBool, Ordering::Relaxed};
+        use windows::Win32::UI::WindowsAndMessaging::{DispatchMessageW, MSG, PM_REMOVE, PeekMessageW, SetCursorPos};
+        let _queue = crate::ui_thread().unwrap();
+        let (dev, text, theme) = (RenderDevice::new().unwrap(), TextCache::default(), Theme::default());
+        let mut before = POINT::default();
+        unsafe { GetCursorPos(&mut before).unwrap() };
+        let island = unsafe { CreateWindowExW(Default::default(), w!("Static"), w!("PixelPerch test"), WS_POPUP, 0, 0, 1, 1, None, None, None, None).unwrap() };
+        // NP_SIZE: as if the screens together were this large ("7680x2160").
+        let all = std::env::var("NP_SIZE").ok().and_then(|s| s.split_once('x').map(|(w, h)| RectI { left: 0, top: 0, right: w.parse().unwrap(), bottom: h.parse().unwrap() }));
+        let shot = crate::tools::capture::grab(all.unwrap_or_else(crate::tools::capture::whole)).unwrap();
+        let mut p = Picker::open(shot, island, &dev, &text, &theme).unwrap();
+        p.on_signal(Signal::Down, LPARAM(200 | 200 << 16), &dev, &text, &theme);
+        let stop = AtomicBool::new(false);
+        let (mut asked, mut took) = (0, std::time::Duration::ZERO);
+        let shown = std::thread::scope(|s| {
+            // A mouse that reports a thousand times a second.
+            s.spawn(|| {
+                let start = std::time::Instant::now();
+                while !stop.load(Relaxed) {
+                    let a = start.elapsed().as_secs_f32() * 4.0;
+                    let _ = unsafe { SetCursorPos(900 + (a.cos() * 500.0) as i32, 600 + (a.sin() * 300.0) as i32) };
+                    let next = std::time::Instant::now() + std::time::Duration::from_millis(1);
+                    while std::time::Instant::now() < next {
+                        std::hint::spin_loop();
+                    }
+                }
+            });
+            let count = s.spawn(|| frames_shown(4));
+            while !count.is_finished() {
+                let mut m = MSG::default();
+                while unsafe { PeekMessageW(&mut m, None, 0, 0, PM_REMOVE) }.as_bool() {
+                    if m.hwnd == island && m.message == WM_APP_PICKER {
+                        if let Some(sig @ Signal::Move) = Signal::from_id(m.wParam.0) {
+                            let t = std::time::Instant::now();
+                            p.on_signal(sig, m.lParam, &dev, &text, &theme);
+                            (asked, took) = (asked + 1, took + t.elapsed());
+                        }
+                    } else {
+                        unsafe { DispatchMessageW(&m) };
+                    }
+                    if count.is_finished() {
+                        break;
+                    }
+                }
+                std::thread::yield_now();
+            }
+            stop.store(true, Relaxed);
+            count.join().unwrap()
+        });
+        let end = std::time::Instant::now() + std::time::Duration::from_millis(300);
+        while std::time::Instant::now() < end {
+            let mut m = MSG::default();
+            while unsafe { PeekMessageW(&mut m, None, 0, 0, PM_REMOVE) }.as_bool() {
+                unsafe { DispatchMessageW(&m) };
+            }
+            std::thread::sleep(std::time::Duration::from_millis(2));
+        }
+        // The part as it was, the rest darker. The line and the size lie near the part's edge.
+        let (seen, look) = (crate::tools::capture::grab(crate::tools::capture::whole()).unwrap(), p.shown.unwrap());
+        let (near, inner) = (RectF { x: look.part.x - 60.0, y: look.part.y - 60.0, w: look.part.w + 120.0, h: look.part.h + 120.0 }, look.part.inset(60.0));
+        let (mut wrong, mut checked) = (0, 0);
+        for y in 0..seen.at.height().min(p.shot.at.height()) {
+            for x in 0..seen.at.width().min(p.shot.at.width()) {
+                let (fx, fy) = (x as f32, y as f32);
+                let bright = inner.contains(fx, fy);
+                if bright || !near.contains(fx, fy) {
+                    let px = |s: &Shot| s.px[((y * s.at.width() + x) * 4) as usize..][..3].iter().map(|b| i32::from(*b)).collect::<Vec<_>>();
+                    let dark = |v: i32| if bright { v } else { v * (255 - 0x73) / 255 };
+                    checked += 1;
+                    wrong += u32::from(px(&p.shot).iter().zip(px(&seen)).any(|(a, b)| (dark(*a) - b).abs() > 2));
+                }
+            }
+        }
+        drop(p);
+        unsafe {
+            let _ = SetCursorPos(before.x, before.y);
+            let _ = DestroyWindow(island);
+        }
+        println!("{} frames a second shown, {} a second drawn, {:.2} ms each", shown / 4, asked / 4, took.as_secs_f64() * 1000.0 / f64::from(asked.max(1)));
+        println!("{wrong} of {checked} pixels differ from what they should be");
+        assert_eq!(wrong, 0);
+    }}

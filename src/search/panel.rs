@@ -3,15 +3,15 @@
 use std::collections::{HashMap, HashSet};
 
 use windows::Win32::Graphics::Direct2D::ID2D1Bitmap1;
-use windows::Win32::System::Com::{COINIT_APARTMENTTHREADED, COINIT_DISABLE_OLE1DDE, CoInitializeEx, CoUninitialize};
 use windows::Win32::UI::Input::KeyboardAndMouse::{VIRTUAL_KEY, VK_DOWN, VK_LEFT, VK_NEXT, VK_PRIOR, VK_RIGHT, VK_UP};
 use windows::Win32::UI::WindowsAndMessaging::{ASFW_ANY, AllowSetForegroundWindow};
 
 use super::index::Files;
 use super::recent::Recent;
 use super::shell::{Shell, show_in_folder};
-use super::{AppItem, Found, News, Target, rank};
-use crate::clipboard::watch::{Payload, write};
+use super::running::{Open, Opening, app_keys, launch_in_background, opening, windows_of};
+use super::{AppItem, Found, News, Target, pages, rank, with_windows};
+use crate::clipboard::watch::{Payload, read_text, write};
 use crate::config::{Rgba, data_dir};
 use crate::controls::system;
 use crate::events::AppEvent;
@@ -21,7 +21,7 @@ use crate::log;
 use crate::net::url_encode;
 use crate::panels::{Ctx, Panel, PanelId};
 use crate::render::image::upload_pbgra;
-use crate::taskbar::{pins, tasks, winwatch};
+use crate::taskbar::{pins, winwatch};
 use crate::ui::field::Field;
 use crate::ui::hit::{Action, HitRegion};
 use crate::ui::painter::{Align, Painter, TextStyle};
@@ -44,6 +44,10 @@ const MOST_ICONS: usize = 300;
 const FIRST_ICONS: usize = 10;
 const DETAIL_W: f32 = 190.0;
 const SHOW_W: f32 = 26.0;
+/// Room in the field for a long path.
+const MOST_TYPED: usize = 1024;
+/// What Windows types for Ctrl+V.
+const CTRL_V: char = '\u{16}';
 const WEB: &str = "https://www.google.com/search?q=";
 
 const GLYPH_SEARCH: char = '\u{E721}';
@@ -54,13 +58,17 @@ const GLYPH_WEB: char = '\u{E774}';
 const GLYPH_FORGET: char = '\u{E711}';
 const GLYPH_FOLDER: char = '\u{E838}';
 const GLYPH_SUM: char = '\u{E8EF}';
+const GLYPH_WINDOW: char = '\u{E737}';
+const GLYPH_NEW: char = '\u{E710}';
+/// An app's windows stand in from it.
+const WINDOW_IN: f32 = 28.0;
 
 #[derive(Clone, Debug, PartialEq)]
 pub enum SearchAction {
     /// Type here.
     Focus,
     Open(usize),
-    /// Open the folder a file is in.
+    /// Open the folder a file is in, or a new window of an app.
     Show(usize),
     /// Take one, or all, off what was opened before.
     Forget(usize),
@@ -92,6 +100,11 @@ pub struct SearchPanel {
     rows: usize,
     icons: HashMap<String, ID2D1Bitmap1>,
     icons_asked: HashSet<String>,
+    /// The open windows of the apps found, by app id, while Search is open.
+    windows: HashMap<String, Open>,
+    windows_asked: HashSet<String>,
+    /// Programs the settings file adds to those with many windows.
+    many: Vec<String>,
     shell: Option<Shell>,
     index: Option<Files>,
 }
@@ -156,7 +169,7 @@ fn icon_of(t: &Target) -> Option<String> {
     match t {
         Target::App(id) => Some(format!("shell:AppsFolder\\{id}")),
         Target::File(path) => Some(path.clone()),
-        Target::Page(_) | Target::Web(_) | Target::Answer(_) => None,
+        Target::Page(_) | Target::Web(_) | Target::Answer(_) | Target::Window(_) => None,
     }
 }
 
@@ -167,127 +180,45 @@ fn glyph_of(t: &Target) -> char {
         Target::File(_) => GLYPH_FILE,
         Target::Web(_) => GLYPH_WEB,
         Target::Answer(_) => GLYPH_SUM,
+        Target::Window(_) => GLYPH_WINDOW,
     }
 }
 
-fn exe_file_name(path: &str) -> Option<&str> {
-    let name = path.rsplit(['\\', '/']).next()?;
-    (!name.is_empty()).then_some(name)
-}
-
-fn is_generic_host_exe(name: &str) -> bool {
-    matches!(
-        name.to_ascii_lowercase().as_str(),
-        "applicationframehost.exe"
-            | "explorer.exe"
-            | "rundll32.exe"
-            | "cmd.exe"
-            | "powershell.exe"
-            | "pwsh.exe"
-            | "conhost.exe"
-            | "wt.exe"
-            | "python.exe"
-            | "pythonw.exe"
-            | "java.exe"
-            | "javaw.exe"
-            | "msedgewebview2.exe"
-    )
-}
-
-/// The front-most running window matching an app's keys (tasks are in Z order).
-/// Falls back to exe matching when AUMIDs differ (common for desktop and
-/// Electron apps whose Start-menu id differs from their runtime AUMID), while
-/// keeping installed web apps matched strictly by their own AUMID.
-fn find_running_window(windows: &[tasks::TaskWindow], keys: &tasks::PinKeys, app_name: &str) -> Option<isize> {
-    if let Some(w) = windows.iter().find(|w| tasks::matches_pin(w, keys)) {
-        return Some(w.hwnd);
-    }
-    if keys.aumid.as_deref().is_some_and(tasks::is_web_app) {
-        return None;
-    }
-    if let Some(exe) = keys.exe.as_deref().filter(|s| !s.is_empty()) {
-        let by_exe = tasks::PinKeys { aumid: None, exe: Some(exe.to_string()) };
-        if let Some(w) = windows.iter().find(|w| tasks::matches_pin(w, &by_exe)) {
-            return Some(w.hwnd);
-        }
-        if let Some(fname) = exe_file_name(exe).filter(|f| !is_generic_host_exe(f))
-            && let Some(w) = windows.iter().find(|w| {
-                !w.aumid.as_deref().is_some_and(tasks::is_web_app)
-                    && exe_file_name(&w.exe).is_some_and(|wf| wf.eq_ignore_ascii_case(fname))
-            })
-        {
-            return Some(w.hwnd);
-        }
-    }
-    let trimmed = app_name.trim();
-    if trimmed.chars().count() >= 2 {
-        let low = trimmed.to_lowercase();
-        if let Some(w) = windows.iter().find(|w| {
-            !w.aumid.as_deref().is_some_and(tasks::is_web_app)
-                && !w.title.is_empty()
-                && w.title.to_lowercase() == low
-        }) {
-            return Some(w.hwnd);
-        }
-    }
-    None
-}
-
-fn app_keys(id: &str) -> tasks::PinKeys {
-    let mut keys = pins::keys_for(&format!("shell:AppsFolder\\{id}"));
-    if keys.exe.is_none() {
-        keys.exe = pins::program_of_app(id);
-    }
-    keys
-}
-
-fn launch_in_background(work: impl FnOnce() + Send + 'static) -> bool {
-    match std::thread::Builder::new().name("search-launch".into()).spawn(move || {
-        let com = unsafe { CoInitializeEx(None, COINIT_APARTMENTTHREADED | COINIT_DISABLE_OLE1DDE) }.is_ok();
-        work();
-        if com {
-            unsafe {
-                CoUninitialize();
-            }
-        }
-    }) {
-        Ok(_) => true,
-        Err(e) => {
-            log::debug(&format!("search launch thread failed: {e}"));
-            false
-        }
-    }
-}
-
-/// Brings an already-running window of `id` to the front, else launches it,
-/// all on a worker thread so pressing Enter never blocks the UI thread.
-fn open_app(id: &str, name: &str) -> bool {
+/// Brings an already-running window of `id` to the front, or launches it
+/// when it isn't running, is an app of many windows, or a `new` one is asked
+/// for; all on a worker thread so pressing Enter never blocks the UI thread.
+fn open_app(id: &str, name: &str, new: bool, many: &[String]) -> bool {
     if !pins::valid_app_id(id) {
         return false;
     }
-    let id = id.to_string();
-    let app_name = name.to_string();
+    let (id, name, many) = (id.to_string(), name.to_string(), many.to_vec());
     launch_in_background(move || {
-        let keys = app_keys(&id);
-        let running = winwatch::enum_tasks();
-        if let Some(hwnd) = find_running_window(&running, &keys, &app_name) {
-            winwatch::activate(hwnd);
-        } else if !pins::launch_app(&id) {
-            log::debug(&format!("search app launch failed: {id}"));
+        let running = if new { Vec::new() } else { winwatch::enum_tasks() };
+        match opening(&windows_of(&running, &app_keys(&id), &name), new, &many) {
+            Opening::Activate(hwnd) => winwatch::activate(hwnd),
+            Opening::Launch if !pins::launch_app(&id) => log::debug(&format!("search app launch failed: {id}")),
+            Opening::Launch => {}
         }
     })
 }
 
 /// False when it couldn't be opened.
-fn open(t: &Target, name: &str) -> bool {
+fn open(t: &Target, name: &str, new: bool, many: &[String]) -> bool {
     unsafe {
         // What opens may come to the front.
         let _ = AllowSetForegroundWindow(ASFW_ANY);
     }
     match t {
-        Target::App(id) => return open_app(id, name),
+        Target::App(id) => return open_app(id, name, new, many),
+        Target::Window(h) => {
+            // It may have closed since it was listed.
+            if !winwatch::is_open(*h) {
+                return false;
+            }
+            winwatch::activate(*h);
+        }
         Target::File(path) => return pins::launch(path),
-        Target::Page(address) => system::open(address),
+        Target::Page(address) => system::open(&pages::tool_path(address).unwrap_or_else(|| address.to_string())),
         Target::Web(words) => system::open(&format!("{WEB}{}", url_encode(words))),
         // Copied by `run`, which has the window the clipboard needs.
         Target::Answer(_) => return false,
@@ -308,7 +239,7 @@ fn copy_answer(answer: &str, hwnd: windows::Win32::Foundation::HWND) -> bool {
 
 impl SearchPanel {
     pub fn new() -> Self {
-        Self::default()
+        Self { field: Field::with_room(MOST_TYPED), ..Self::default() }
     }
 
     fn look(&mut self) {
@@ -328,11 +259,38 @@ impl SearchPanel {
         self.failed = false;
         // The same result stays selected when better ones come in above it.
         let was = self.found.get(self.selected).filter(|_| self.selected > 0).cloned();
-        self.found = if self.shows_recent() { self.recent.list().to_vec() } else { rank(&self.apps, &self.files, &self.field.text) };
+        self.found = if self.shows_recent() { self.recent.list().to_vec() } else { with_windows(rank(&self.apps, &self.files, &self.field.text), &self.windows) };
         self.selected = was.and_then(|w| self.found.iter().position(|f| *f == w)).unwrap_or(0);
         // Draw brings the selected one into view.
         self.seen = usize::MAX;
+        self.want_windows();
         self.want_icons(0, FIRST_ICONS);
+    }
+
+    /// Asks which windows the apps found have open, once for each app while
+    /// Search is open.
+    fn want_windows(&mut self) {
+        let Some(shell) = self.shell.as_ref().filter(|_| !self.shows_recent()) else { return };
+        let mut ask = Vec::new();
+        for f in &self.found {
+            if let Target::App(id) = &f.target
+                && self.windows_asked.insert(id.clone())
+            {
+                ask.push(AppItem { name: f.name.clone(), id: id.clone() });
+            }
+        }
+        if !ask.is_empty() {
+            shell.windows(ask, &self.many);
+        }
+    }
+
+    fn forget_windows(&mut self) {
+        self.windows.clear();
+        self.windows_asked.clear();
+    }
+
+    fn is_running(&self, t: &Target) -> bool {
+        matches!(t, Target::App(id) if self.windows.get(id).is_some_and(|o| o.running))
     }
 
     /// Nothing is typed.
@@ -362,12 +320,15 @@ impl SearchPanel {
                 true
             }
             Target::Answer(answer) => copy_answer(answer, ctx.hwnd),
-            t => open(t, &f.name),
+            t => open(t, &f.name, show, &self.many),
         };
         self.selected = i;
         self.failed = !opened;
         if opened {
-            self.recent.add(&f);
+            // A window is gone by the next time: its app is kept.
+            if let Some(kept) = self.found[..=i].iter().rev().find(|f| !matches!(f.target, Target::Window(_))) {
+                self.recent.add(kept);
+            }
             // The keyboard goes to what opens, not back to the window before.
             self.field.let_go();
             ctx.tx.send(AppEvent::CloseIsland);
@@ -397,12 +358,17 @@ impl SearchPanel {
         if here {
             p.round_rect(r, 9.0, faint(theme.text, 0x1C));
         }
-        let x = self.draw_icon(p, r, f);
+        let inner = if matches!(f.target, Target::Window(_)) { RectF { x: r.x + WINDOW_IN, w: r.w - WINDOW_IN, ..r } } else { r };
+        let x = self.draw_icon(p, inner, f);
         hits.push(HitRegion { rect: r, action: Action::Search(SearchAction::Open(i)), drag: false });
         let mut right = r.x + r.w - 10.0;
-        if here && matches!(f.target, Target::File(_)) {
+        let button = match f.target {
+            Target::File(_) if here => Some((GLYPH_FOLDER, 13.0)),
+            _ => self.is_running(&f.target).then_some((GLYPH_NEW, 11.0)),
+        };
+        if let Some((glyph, size)) = button {
             let b = RectF { x: right - SHOW_W + 4.0, y: r.y, w: SHOW_W, h: r.h };
-            p.icon(GLYPH_FOLDER, b, 13.0, theme.text);
+            p.icon(glyph, b, size, theme.text);
             hits.push(HitRegion { rect: b, action: Action::Search(SearchAction::Show(i)), drag: false });
             right = b.x - 4.0;
         }
@@ -482,6 +448,8 @@ impl Panel for SearchPanel {
         let shell = self.shell.get_or_insert_with(|| Shell::start(ctx.tx.clone()));
         // Apps may have been installed since; the old list serves meanwhile.
         shell.apps();
+        self.many = ctx.cfg.search.new_window.clone();
+        self.forget_windows();
         self.index.get_or_insert_with(|| Files::start(ctx.tx.clone())).opened();
         if !self.recent.is_loaded() {
             self.recent = Recent::load(data_dir().join("search.json"));
@@ -494,6 +462,7 @@ impl Panel for SearchPanel {
         self.field.text.clear();
         self.files.clear();
         self.found.clear();
+        self.forget_windows();
         self.selected = 0;
         self.scroll = 0.0;
         self.seen = 0;
@@ -572,6 +541,12 @@ impl Panel for SearchPanel {
             '\r' => self.enter(false, ctx),
             // Ctrl+Enter.
             '\n' => self.enter(true, ctx),
+            CTRL_V => {
+                if !read_text(ctx.hwnd).is_some_and(|t| self.field.paste(&t)) {
+                    return false;
+                }
+                self.look();
+            }
             '\u{1b}' if self.field.text.is_empty() => ctx.tx.send(AppEvent::CloseIsland),
             _ => {
                 let (before, chosen) = (self.field.text.clone(), self.field.all_selected());
@@ -644,6 +619,11 @@ impl Panel for SearchPanel {
                 self.files = paths.clone().unwrap_or_default();
                 self.refresh();
             }
+            News::Windows(list) => {
+                // Ones asked for before Search closed are out of date.
+                self.windows.extend(list.iter().filter(|(id, _)| self.windows_asked.contains(id)).cloned());
+                self.refresh();
+            }
             News::Icon { of, size, pixels } => match upload_pbgra(ctx.dev, size.0, size.1, pixels) {
                 Ok(bmp) => {
                     self.icons.insert(of.clone(), bmp);
@@ -658,6 +638,14 @@ impl Panel for SearchPanel {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_long_path_fits_in_the_field_whole() {
+        let path = format!("C:/{}report.pdf", "a long folder name/".repeat(12));
+        let mut s = SearchPanel::new();
+        assert!(s.field.paste(&path));
+        assert_eq!(s.field.text, path);
+    }
 
     #[test]
     fn recent_fits_five_rows_at_the_default_height_and_fills_the_list() {
@@ -763,32 +751,21 @@ mod tests {
         assert_eq!(s.asked, 2);
     }
 
+    /// Run with NP_SHOTS set to look at it.
     #[test]
-    fn running_window_matches_by_aumid_or_exe_in_z_order() {
-        let wins = vec![
-            tasks::TaskWindow { hwnd: 10, title: "Top".into(), aumid: Some("App.One".into()), exe: r"C:\Apps\one.exe".into() },
-            tasks::TaskWindow { hwnd: 20, title: "Older".into(), aumid: Some("App.One".into()), exe: r"C:\Apps\one.exe".into() },
-            tasks::TaskWindow { hwnd: 30, title: "WeChat".into(), aumid: Some("WeChat.Runtime".into()), exe: r"C:\Program Files\Tencent\WeChat\WeChat.exe".into() },
-            tasks::TaskWindow { hwnd: 40, title: "Edge".into(), aumid: Some("MSEdge".into()), exe: r"C:\Program Files\Edge\msedge.exe".into() },
-            tasks::TaskWindow { hwnd: 50, title: "YouTube".into(), aumid: Some("MSEdge._crx_youtube".into()), exe: r"C:\Program Files\Edge\msedge.exe".into() },
-            tasks::TaskWindow { hwnd: 60, title: "Host".into(), aumid: None, exe: r"C:\Windows\System32\python.exe".into() },
-        ];
-        let by_id = tasks::PinKeys { aumid: Some("app.one".into()), exe: None };
-        assert_eq!(find_running_window(&wins, &by_id, ""), Some(10));
-        let by_exe = tasks::PinKeys { aumid: Some("WeChat.Shortcut".into()), exe: Some(r"C:\Program Files\Tencent\WeChat\WeChat.exe".into()) };
-        assert_eq!(find_running_window(&wins, &by_exe, ""), Some(30));
-        let by_fname = tasks::PinKeys { aumid: Some("WeChat.Shortcut".into()), exe: Some(r"C:\Other\WeChat.exe".into()) };
-        assert_eq!(find_running_window(&wins, &by_fname, ""), Some(30));
-        let pwa = tasks::PinKeys { aumid: Some("MSEdge._crx_other".into()), exe: Some(r"C:\Program Files\Edge\msedge.exe".into()) };
-        assert_eq!(find_running_window(&wins, &pwa, "Other"), None);
-        let pwa_hit = tasks::PinKeys { aumid: Some("MSEdge._crx_youtube".into()), exe: Some(r"C:\Program Files\Edge\msedge.exe".into()) };
-        assert_eq!(find_running_window(&wins, &pwa_hit, "YouTube"), Some(50));
-        let generic = tasks::PinKeys { aumid: Some("Other.Python".into()), exe: Some(r"D:\Tools\python.exe".into()) };
-        assert_eq!(find_running_window(&wins, &generic, "Tool"), None);
-        let short_name = tasks::PinKeys { aumid: Some("Custom.App".into()), exe: None };
-        assert_eq!(find_running_window(&wins, &short_name, "App"), None);
-        let exact_title = tasks::PinKeys { aumid: Some("Custom.WeChat".into()), exe: None };
-        assert_eq!(find_running_window(&wins, &exact_title, "WeChat"), Some(30));
+    fn a_running_app_lists_its_windows_and_offers_a_new_one() {
+        let mut s = SearchPanel::new();
+        s.apps = vec![AppItem { name: "Visual Studio Code".into(), id: "code".into() }, AppItem { name: "Visual Studio".into(), id: "vs".into() }];
+        s.windows.insert("code".into(), Open { running: true, listed: vec![(7, "main.rs - PixelPerch".into()), (8, String::new())] });
+        s.field.text = "visual".into();
+        s.look();
+        let at = s.found.iter().position(|f| f.target == Target::App("code".into())).unwrap();
+        assert_eq!(s.found[at + 1].target, Target::Window(7));
+        assert_eq!((s.selected, s.found.len()), (0, 5), "two apps, two windows and the web");
+        let mut hits = Vec::new();
+        crate::ui::painter::shot::take("search-windows", 528, 198, |p| s.draw(p, RectF { x: 0.0, y: 0.0, w: 528.0, h: 198.0 }, &mut hits));
+        let plus = |i| hits.iter().any(|h| matches!(h.action, Action::Search(SearchAction::Show(n)) if n == i));
+        assert!(plus(at) && !plus(at + 1) && !plus(if at == 0 { 3 } else { 0 }), "only the app that runs");
     }
 
     #[test]

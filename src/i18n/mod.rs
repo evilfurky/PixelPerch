@@ -29,6 +29,7 @@
 
 #[cfg(test)]
 mod keys;
+mod pack;
 
 use std::collections::HashMap;
 use std::fmt::Display;
@@ -126,22 +127,30 @@ impl Lang {
         Lang::ALL.into_iter().find(|l| l.code().eq_ignore_ascii_case(code))
     }
 
-    /// The translations file, as built into the program.
+    /// The translations file. Built in packed (build.rs), unpacked when its
+    /// language is first shown.
     fn file(self) -> &'static str {
-        match self {
-            Lang::En => "",
-            Lang::PtBr => include_str!("lang/pt-BR.txt"),
-            Lang::ZhCn => include_str!("lang/zh-CN.txt"),
-            Lang::Es => include_str!("lang/es.txt"),
-            Lang::Fr => include_str!("lang/fr.txt"),
-            Lang::De => include_str!("lang/de.txt"),
-            Lang::Hi => include_str!("lang/hi.txt"),
-            Lang::Ja => include_str!("lang/ja.txt"),
-            Lang::Ko => include_str!("lang/ko.txt"),
-            Lang::Ru => include_str!("lang/ru.txt"),
-            Lang::Vi => include_str!("lang/vi.txt"),
-            Lang::Tr => include_str!("lang/tr.txt"),
-            Lang::He => include_str!("lang/he.txt"),
+        let packed: &[u8] = match self {
+            Lang::En => return "",
+            Lang::PtBr => include_bytes!(concat!(env!("OUT_DIR"), "/pt-BR.packed")),
+            Lang::ZhCn => include_bytes!(concat!(env!("OUT_DIR"), "/zh-CN.packed")),
+            Lang::Es => include_bytes!(concat!(env!("OUT_DIR"), "/es.packed")),
+            Lang::Fr => include_bytes!(concat!(env!("OUT_DIR"), "/fr.packed")),
+            Lang::De => include_bytes!(concat!(env!("OUT_DIR"), "/de.packed")),
+            Lang::Hi => include_bytes!(concat!(env!("OUT_DIR"), "/hi.packed")),
+            Lang::Ja => include_bytes!(concat!(env!("OUT_DIR"), "/ja.packed")),
+            Lang::Ko => include_bytes!(concat!(env!("OUT_DIR"), "/ko.packed")),
+            Lang::Ru => include_bytes!(concat!(env!("OUT_DIR"), "/ru.packed")),
+            Lang::Vi => include_bytes!(concat!(env!("OUT_DIR"), "/vi.packed")),
+            Lang::Tr => include_bytes!(concat!(env!("OUT_DIR"), "/tr.packed")),
+            Lang::He => include_bytes!(concat!(env!("OUT_DIR"), "/he.packed")),
+        };
+        match pack::unpack(packed).map(String::from_utf8) {
+            Some(Ok(text)) => text.leak(),
+            _ => {
+                crate::log::debug("the translations can't be unpacked: English it is");
+                ""
+            }
         }
     }
 

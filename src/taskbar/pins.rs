@@ -1,6 +1,8 @@
 //! Pinned apps: imported once from Windows' own taskbar, then kept in the
 //! config as paths or `shell:AppsFolder\<app id>` entries.
 
+use std::cell::RefCell;
+use std::collections::HashMap;
 use std::sync::Once;
 use std::sync::atomic::{AtomicIsize, Ordering};
 
@@ -13,7 +15,7 @@ use windows::Win32::UI::Shell::Common::ITEMIDLIST;
 use windows::Win32::UI::Shell::PropertiesSystem::IPropertyStore;
 use windows::Win32::UI::Shell::{
     IShellItem, IShellItem2, IShellLinkW, KF_FLAG_DEFAULT, SEE_MASK_FLAG_NO_UI, SEE_MASK_INVOKEIDLIST, SEE_MASK_NOASYNC, SHCreateItemFromIDList,
-    SHCreateItemFromParsingName, SHELLEXECUTEINFOW, SHGetIDListFromObject, SHGetKnownFolderPath, SIGDN_DESKTOPABSOLUTEPARSING,
+    SHCreateItemFromParsingName, SHELLEXECUTEINFOW, SHGetIDListFromObject, SHGetKnownFolderPath, SHGetNameFromIDList, SIGDN_DESKTOPABSOLUTEPARSING,
     ShellExecuteExW, ShellLink,
 };
 use windows::Win32::UI::WindowsAndMessaging::{PostMessageW, SW_SHOWNORMAL};
@@ -23,6 +25,8 @@ use super::tasks::{PinKeys, TaskWindow};
 use crate::events::WM_APP_PINS;
 use super::winwatch::PKEY_APP_USER_MODEL_ID;
 
+/// The shell's own place for File Explorer: what Windows' pin of it opens.
+const FILE_EXPLORER: &str = "::{52205FD8-5DFB-447D-801A-D0B52F2E83E1}";
 /// The Applications folder's parsing prefix (`shell:AppsFolder`).
 const APPS_FOLDER_PARSING: &str = "::{4234D49B-0245-4DF3-B780-3893943456E1}\\";
 const APPS_FOLDER_SHELL: &str = "shell:AppsFolder\\";
@@ -207,7 +211,8 @@ pub fn unpin_from_windows(entry: &str) -> bool {
     let Some(blob) = read_favorites() else { return false };
     let lists = parse_favorites(&blob);
     let entries: Vec<Option<String>> = lists.iter().map(|l| item_entry(l)).collect();
-    let Some(k) = windows_pin_of(&entries, entry, same_app) else { return false };
+    let known = Known::new(keys_for);
+    let Some(k) = windows_pin_of(&entries, entry, |a, b| known.same_app(a, b)) else { return false };
     invoke_verb(lists[k], w!("taskbarunpin"))
 }
 
@@ -227,12 +232,35 @@ fn invoke_verb(list: &[u8], verb: windows::core::PCWSTR) -> bool {
     unsafe { ShellExecuteExW(&mut info) }.is_ok()
 }
 
-/// Whether two pin entries open the same app, however they're written.
-pub fn same_app(a: &str, b: &str) -> bool {
-    if a.eq_ignore_ascii_case(b) {
-        return true;
+/// Pin entries' keys, each read once: reading a shortcut can take long (a
+/// slow disk, a program that is gone), and comparing two lists asks for the
+/// same ones over and over (#183).
+pub struct Known<F: Fn(&str) -> PinKeys> {
+    read: F,
+    keys: RefCell<HashMap<String, PinKeys>>,
+}
+
+impl<F: Fn(&str) -> PinKeys> Known<F> {
+    pub fn new(read: F) -> Known<F> {
+        Known { read, keys: RefCell::new(HashMap::new()) }
     }
-    let (x, y) = (keys_for(a), keys_for(b));
+
+    pub fn keys(&self, entry: &str) -> PinKeys {
+        if let Some(k) = self.keys.borrow().get(entry) {
+            return k.clone();
+        }
+        let k = (self.read)(entry);
+        self.keys.borrow_mut().insert(entry.to_string(), k.clone());
+        k
+    }
+
+    /// Whether two pin entries open the same app, however they're written.
+    pub fn same_app(&self, a: &str, b: &str) -> bool {
+        a.eq_ignore_ascii_case(b) || same_keys(&self.keys(a), &self.keys(b))
+    }
+}
+
+fn same_keys(x: &PinKeys, y: &PinKeys) -> bool {
     let eq = |p: &Option<String>, q: &Option<String>| matches!((p, q), (Some(p), Some(q)) if !p.is_empty() && p.eq_ignore_ascii_case(q));
     eq(&x.aumid, &y.aumid) || eq(&x.exe, &y.exe)
 }
@@ -283,10 +311,31 @@ fn link_keys(path: &str) -> PinKeys {
                 .ok()
                 .and_then(|s| s.GetValue(&PKEY_APP_USER_MODEL_ID).ok())
                 .map(|v| v.to_string());
-            Ok(PinKeys { aumid: aumid.filter(|s| !s.is_empty()), exe: exe.filter(|s| !s.is_empty()) })
+            let keys = PinKeys { aumid: aumid.filter(|s| !s.is_empty()), exe: exe.filter(|s| !s.is_empty()) };
+            Ok(if keys.exe.is_none() && opens_file_explorer(&link) { file_explorer_keys() } else { keys })
         }
     };
     read().unwrap_or_else(|_| PinKeys { aumid: None, exe: Some(path.to_string()) })
+}
+
+/// Whether a shortcut that names no program opens File Explorer, as
+/// Windows' own pin of it does (#176).
+fn opens_file_explorer(link: &IShellLinkW) -> bool {
+    unsafe {
+        let Ok(pidl) = link.GetIDList() else { return false };
+        if pidl.is_null() {
+            return false;
+        }
+        let name = SHGetNameFromIDList(pidl, SIGDN_DESKTOPABSOLUTEPARSING).ok().and_then(|s| take_shell_string(s));
+        CoTaskMemFree(Some(pidl as *const _));
+        name.is_some_and(|n| n.eq_ignore_ascii_case(FILE_EXPLORER))
+    }
+}
+
+/// What File Explorer's windows go by.
+fn file_explorer_keys() -> PinKeys {
+    let windows = std::env::var("SystemRoot").unwrap_or_else(|_| "C:\\Windows".into());
+    PinKeys { aumid: Some("Microsoft.Windows.Explorer".into()), exe: Some(format!("{windows}\\explorer.exe")) }
 }
 
 /// What identifies a pin's windows.
@@ -420,6 +469,28 @@ mod tests {
         assert_eq!(moved_to(r"C:\Tools\Discord.exe", &dirs), None);
     }
 
+    /// Windows' own File Explorer pin names no program and no app id, only
+    /// the shell's place for it (#176).
+    #[test]
+    fn windows_own_file_explorer_pin_is_explorers() {
+        use windows::Win32::System::Com::{COINIT_APARTMENTTHREADED, CoInitializeEx};
+        let _ = unsafe { CoInitializeEx(None, COINIT_APARTMENTTHREADED) };
+        let file = std::env::temp_dir().join(format!("pixelperch-explorer-{}.lnk", std::process::id()));
+        let path = file.to_string_lossy().into_owned();
+        unsafe {
+            let item: IShellItem = SHCreateItemFromParsingName(&HSTRING::from(format!("shell:{FILE_EXPLORER}")), None).unwrap();
+            let pidl = SHGetIDListFromObject(&item).unwrap();
+            let link: IShellLinkW = CoCreateInstance(&ShellLink, None, CLSCTX_INPROC_SERVER).unwrap();
+            link.SetIDList(pidl).unwrap();
+            CoTaskMemFree(Some(pidl as *const _));
+            link.cast::<IPersistFile>().unwrap().Save(&HSTRING::from(path.as_str()), true).unwrap();
+        }
+        let keys = keys_for(&path);
+        let _ = std::fs::remove_file(&file);
+        assert_eq!(keys.aumid.as_deref(), Some("Microsoft.Windows.Explorer"));
+        assert!(keys.exe.is_some_and(|e| e.to_lowercase().ends_with("\\explorer.exe") && std::path::Path::new(&e).exists()));
+    }
+
     #[test]
     fn unpinning_finds_windows_own_pin_of_the_same_app() {
         let windows = [Some("a.exe".to_string()), None, Some("B.EXE".to_string())];
@@ -500,6 +571,13 @@ mod tests {
             blob.last() == Some(&0xFF),
             list.len()
         );
+        let time = |same: &dyn Fn(&str, &str) -> bool| {
+            let at = std::time::Instant::now();
+            let n = merge_new_pins(&drop_unpinned(&list, &list, &list, same), &list, &[], same).len();
+            (n, at.elapsed().as_millis())
+        };
+        let known = Known::new(keys_for);
+        println!("comparing: {:?} (pins, ms) reading each time, {:?} once", time(&|a, b| same_keys(&keys_for(a), &keys_for(b))), time(&|a, b| known.same_app(a, b)));
         // An uninstalled app's pin can linger in Windows' list; it's skipped.
         assert!(list.len() <= lists);
         let opens = list.iter().filter(|e| super::super::icons::opens(e)).count();
@@ -564,6 +642,21 @@ mod tests {
         let same = |a: &str, b: &str| a.trim_start_matches("x:").eq_ignore_ascii_case(b.trim_start_matches("x:"));
         let merged = merge_new_pins(&list(&["x:C"]), &list(&["c", "d"]), &list(&[]), same);
         assert_eq!(merged, list(&["x:C", "d"]));
+    }
+
+    #[test]
+    fn comparing_the_pins_reads_each_shortcut_once() {
+        let reads = std::cell::Cell::new(0);
+        let known = Known::new(|e: &str| {
+            reads.set(reads.get() + 1);
+            PinKeys { aumid: None, exe: Some(e.trim_start_matches("x:").to_string()) }
+        });
+        let all: Vec<String> = (0..20).map(|i| format!("{i}.exe")).collect();
+        let dock: Vec<String> = all.iter().map(|e| format!("x:{e}")).collect();
+        let same = |a: &str, b: &str| known.same_app(a, b);
+        assert_eq!(drop_unpinned(&dock, &all, &all, same), dock);
+        assert_eq!(merge_new_pins(&dock, &all, &[], same), dock);
+        assert_eq!(reads.get(), 40, "20 pins written two ways");
     }
 
     #[test]

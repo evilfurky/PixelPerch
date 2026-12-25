@@ -49,17 +49,25 @@ Brightness	Яркость
 Built-in screen	Встроенный экран
 Click	Клик
 Ctrl+Shift+Space	Ctrl+Shift+Пробел
+Device Manager	Диспетчер устройств
+Disk Management	Управление дисками
+Environment variables	Переменные среды
 Focus	Фокусировка
 Focus can't be changed on this Windows build	В этой сборке Windows нельзя изменить фокусировку
 Focus is off	Фокусировка выключена
 Focus is on	Фокусировка включена
+Group Policy	Групповая политика
 Hover	Наведение
+Local Security Policy	Локальная политика безопасности
+Network connections	Сетевые подключения
 Notifications show up again	Уведомления снова появляются
 Notifications wait in their tab	Уведомления ждут на своей вкладке
 Open island	Открыть остров
 Open island key	Клавиша открытия острова
 Opens or closes the island from any app	Открывает или закрывает остров из любого приложения
 Point at the closed island, or click it	Наведите курсор на закрытый остров или нажмите на него
+Power plans	Схемы электропитания
+Programs and Features	Программы и компоненты
 Screen {}	Экран {}
 Brightness can't be changed on this screen	Яркость этого экрана нельзя изменить
 Busy	Занят
@@ -129,6 +137,8 @@ Data & about	Данные и сведения
 Data folder	Папка данных
 Data usage	Использование данных
 Date and time	Дата и время
+Date on the island's clock	Дата на часах острова
+Day and month	День и месяц
 Default apps	Приложения по умолчанию
 Delete it?	Удалить?
 Delete settings and history too	Также удалить параметры и журнал
@@ -279,6 +289,7 @@ Music	Музыка
 Muted	Без звука
 Muted apps	Заглушенные приложения
 NET	СЕТЬ
+NPU	NPU
 Narrator	Экранный диктор
 Nature	Природа
 Nearby sharing	Обмен с устройствами поблизости
@@ -314,6 +325,8 @@ Not converted: {}	Не преобразовано: {}
 Not converted: {} and {} more	Не преобразовано: {} и еще {}
 Not read yet	Еще не прочитано
 Not set up	Не настроено
+Not saved. PixelPerch can't write to its folder: {}	Не сохранено. PixelPerch не может записать в свою папку: {}
+Not saved. There is a mistake in config.toml.	Не сохранено. В config.toml есть ошибка.
 Not supported on this Windows build	Не поддерживается в этой сборке Windows
 Not there now	Больше нет на месте
 Notch	Вырез
@@ -339,11 +352,12 @@ Office couldn't be started	Не удалось запустить Office
 Office couldn't convert that file	Office не удалось преобразовать этот файл
 Office took too long	Office слишком долго не отвечал
 On	Вкл.
-On GitHub, every 10 minutes; they are installed when you say so	На GitHub, каждые 10 минут; устанавливаются по вашей команде
+On GitHub, every hour; they are installed when you say so	На GitHub, каждый час; устанавливаются по вашей команде
 On the island, 10 minutes before each one starts	На острове, за 10 минут до начала каждого
 On the left, under “Settings for my calendars”, pick a calendar.	Слева в разделе «Настройки моих календарей» выберите календарь.
 One moment	Минутку
 Only icons on the buttons	Только значки на кнопках
+Only open apps	Только открытые
 Only read: PixelPerch never changes your calendar.	Только чтение: PixelPerch никогда не изменяет ваш календарь.
 Only that screen's	Только этого экрана
 Opacity	Непрозрачность
@@ -381,7 +395,7 @@ PixelPerch is running	PixelPerch запущен
 PixelPerch is still in use: {}	PixelPerch все еще используется: {}
 PixelPerch is still running and couldn't be closed: {}	PixelPerch все еще работает, и его не удалось закрыть: {}
 PixelPerch isn't in that folder any more	PixelPerch больше нет в этой папке
-PixelPerch needs Windows 11.	Для PixelPerch нужна Windows 11.
+PixelPerch needs Windows 11, or Windows 10 version 2004 or later.	Для PixelPerch нужна Windows 11 или Windows 10 версии 2004 и новее.
 PixelPerch's controls on the island, or Windows' quick settings	Элементы управления PixelPerch на острове или быстрые параметры Windows
 PixelPerch's own dock	Собственный док PixelPerch
 Popup time	Время показа окон
@@ -443,6 +457,7 @@ Show notch	Показать вырез
 Show notifications	Показывать уведомления
 Show tray icon	Показывать значок в трее
 Showers	Ливни
+Shown beside the time; Windows means your short date	Рядом со временем; Windows — ваш краткий формат даты
 Shows when it's muted or in use; a click opens its settings	Виден, когда микрофон отключён или занят. Щелчок открывает параметры микрофона
 Shrink to a thin line so it never covers tabs	Сжимать в тонкую линию, чтобы не закрывать вкладки
 Side	Сторона
@@ -452,6 +467,7 @@ Snow	Снег
 Solid when closed	Непрозрачный в закрытом виде
 Some files are still in use: {}	Некоторые файлы еще используются: {}
 Sound	Звук
+Sound devices	Звуковые устройства
 Sound output	Вывод звука
 Space	Космос
 Space between an island dock and the screen edge	Расстояние между доком-островом и краем экрана
@@ -467,6 +483,7 @@ Stopped; the rest wasn't converted	Остановлено; остальное н
 Storage	Память
 Sunset	Закат
 Synced lyrics	Синхронизированный текст
+System properties	Свойства системы
 Tabs	Вкладки
 Task Manager	Диспетчер задач
 Task Manager order	Порядок в диспетчере задач
@@ -596,12 +613,14 @@ Windows didn't change the mobile hotspot	Windows не изменила моби�
 Windows didn't take the certificate	Windows не приняла сертификат
 Windows didn't take the picture	Windows не приняла изображение
 Windows didn't turn {} on	Не удалось включить: {}
+Windows features	Компоненты Windows
 Windows has no support for this file's format	Windows не поддерживает формат этого файла
 Windows hasn't found your Bluetooth devices. If its own Bluetooth page keeps searching too, Windows can look for the problem.	Windows не нашла ваши устройства Bluetooth. Если ее собственная страница Bluetooth тоже продолжает поиск, Windows может найти проблему.
 Windows kept {} on	Не удалось выключить: {}
 Windows notifications in the island	Уведомления Windows на острове
 Windows refused the change	Windows отклонила изменение
 Windows refused the change ({})	Windows отклонила изменение ({})
+Windows tool	Средство Windows
 Windows' folder wasn't found	Папка Windows не найдена
 Windows' picture support is missing	В Windows нет поддержки изображений
 Windows' search isn't running, so files are left out	Поиск Windows не запущен, поэтому файлы не показываются
@@ -712,11 +731,13 @@ Looking for apps on this PC…	Поиск приложений на этом П�
 No AI apps found on this PC.	ИИ-приложения на этом ПК не найдены.
 Nothing to do	Задач нет
 Or copy a website's link or a program's path, then press Paste link.	Или скопируйте ссылку на сайт или путь к программе и нажмите «Вставить ссылку».
+Other screen	Другой экран
 Player to follow	Предпочитаемый плеер
 The AI tab is full: hide one to add another.	Вкладка ИИ заполнена. Чтобы добавить ассистента, скройте другого.
 The clipboard has no link or program path.	В буфере обмена нет ссылки или пути к программе.
 The one playing	Активный плеер
 Website	Сайт
+Weekday	День недели
 When several apps have music, the island shows this one	Если музыку воспроизводят несколько приложений, на острове виден выбранный плеер
 Which assistants the AI tab shows	Какие ассистенты показывает вкладка ИИ
 Pop up when Windows' banners are off	Показывать уведомления и без баннеров Windows
@@ -744,3 +765,16 @@ Lyrics on closed island	Текст песни на закрытом остров
 Show the current line on the closed island while playing	Показывать текущую строку на закрытом острове во время воспроизведения
 Always show clock in fullscreen	Всегда показывать часы в полноэкранном режиме
 Keeps the clock pill visible even when a fullscreen app is open	Оставляет капсулу часов видимой даже в полноэкранных приложениях
+IME mode	Режим IME
+Whether a Chinese, Japanese or Korean keyboard types its own letters or English	Вводит ли китайская, японская или корейская клавиатура свои символы или английские
+Which one?	Какое из них?
+Backup	Резервная копия
+Settings, notes, tasks and reminders in one file	Параметры, заметки, задачи и напоминания в одном файле
+Export	Экспорт
+Restore	Восстановить
+Restore and restart	Восстановить и перезапустить
+Saved. Anyone who has the file can read the notes in it.	Сохранено. Любой, у кого есть этот файл, может прочитать заметки в нём.
+This replaces your settings, notes, tasks and reminders.	Это заменит ваши параметры, заметки, задачи и напоминания.
+The backup couldn't be saved.	Не удалось сохранить резервную копию.
+This is no PixelPerch backup, or it is damaged.	Это не резервная копия PixelPerch, или она повреждена.
+The backup couldn't be restored. Nothing was changed.	Не удалось восстановить резервную копию. Ничего не изменено.

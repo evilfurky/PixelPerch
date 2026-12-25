@@ -658,6 +658,48 @@ mod tests {
         }
     }
 
+    /// Where the memory goes that scrolling takes. Run:
+    /// cargo test live_memory_of_scrolling -- --ignored --nocapture
+    #[test]
+    #[ignore = "measures memory, for a minute"]
+    fn live_memory_of_scrolling() {
+        use crate::render::device::tests::memory;
+        use crate::ui::painter::{TextCache, TextStyle, draw_on};
+        println!("at first: {}", memory());
+        let (stage, mut v) = Stage::new();
+        println!("device: {}", memory());
+        v.resize_content(&stage.dev, 1400.0, 620.0).unwrap();
+        let (cache, theme) = (TextCache::default(), Theme::default());
+        let draw = |from: usize, n: usize, what: u32| {
+            for f in from..from + n {
+                draw_on(v.content_surface(), &stage.dev.dwrite, &cache, &theme, 2.0, |p| {
+                    for k in 0..14 {
+                        let y = k as f32 * 22.0 - (f % 97) as f32 * 0.37;
+                        let r = RectF { x: 10.0, y, w: 600.0, h: 20.0 };
+                        if what & 1 != 0 {
+                            p.round_rect(r, 6.0, Rgba(60, 60, 60, 255));
+                        }
+                        if what & 2 != 0 {
+                            p.text(&format!("A line of a list, number {}", k + f / 40), r, &TextStyle { size: 12.5, ..TextStyle::default() });
+                        }
+                    }
+                })
+                .unwrap();
+                wait(4);
+            }
+        };
+        for (what, name) in [(0, "nothing"), (1, "boxes"), (2, "text"), (3, "both")] {
+            for part in 0..3 {
+                draw(part * 400, 400, what);
+                println!("{name}, {} frames: {}", (part + 1) * 400, memory());
+            }
+        }
+        stage.dev.rest();
+        println!("rested: {}", memory());
+        wait(3000);
+        println!("3 s later: {}", memory());
+    }
+
     fn solid(c: Rgba) -> Theme {
         Theme { backdrop: Backdrop::Solid, tint: c, ..Theme::default() }
     }

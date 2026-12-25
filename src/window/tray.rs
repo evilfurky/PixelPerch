@@ -21,6 +21,7 @@ pub enum TrayCommand {
     Quit,
     /// Turn our taskbar off and give Windows' back.
     ShowWindowsTaskbar,
+    UsePixelPerchTaskbar,
     /// Put the fetched update in place.
     Update,
 }
@@ -31,7 +32,8 @@ const ID_RESTART: u32 = 3;
 const ID_QUIT: u32 = 4;
 const ID_SHOW_TASKBAR: u32 = 5;
 const ID_UPDATE: u32 = 6;
-const ID_FOCUS: u32 = 7;
+const ID_USE_PIXELPERCH: u32 = 7;
+const ID_FOCUS: u32 = 8;
 /// A separator line in `menu_items`.
 const SEPARATOR: u32 = 0;
 
@@ -44,6 +46,8 @@ pub fn menu_items(paused: bool, focus: bool, taskbar: bool, update: bool) -> Vec
     items.push((ID_FOCUS, if focus { tr("Turn focus off") } else { tr("Turn focus on") }));
     if taskbar {
         items.push((ID_SHOW_TASKBAR, tr("Show Windows taskbar")));
+    } else {
+        items.push((ID_USE_PIXELPERCH, tr("Use PixelPerch's taskbar")));
     }
     items.extend([(SEPARATOR, ""), (ID_RESTART, tr("Restart")), (ID_QUIT, tr("Quit"))]);
     items
@@ -146,6 +150,7 @@ impl Tray {
                 ID_RESTART => Some(TrayCommand::Restart),
                 ID_QUIT => Some(TrayCommand::Quit),
                 ID_SHOW_TASKBAR => Some(TrayCommand::ShowWindowsTaskbar),
+                ID_USE_PIXELPERCH => Some(TrayCommand::UsePixelPerchTaskbar),
                 ID_UPDATE => Some(TrayCommand::Update),
                 _ => None,
             }
@@ -198,7 +203,14 @@ mod tests {
     }
 
     #[test]
-    fn app_menu_offers_show_windows_taskbar_only_with_the_bar_on() {
+    fn app_menu_offers_only_the_other_taskbar() {
+        for update in [true, false] {
+            for enabled in [true, false] {
+                let entries = menu_items(false, false, enabled, update);
+                let actions: Vec<_> = entries.iter().filter(|(id, _)| matches!(*id, ID_SHOW_TASKBAR | ID_USE_PIXELPERCH)).copied().collect();
+                assert_eq!(actions, [if enabled { (ID_SHOW_TASKBAR, "Show Windows taskbar") } else { (ID_USE_PIXELPERCH, "Use PixelPerch's taskbar") }]);
+            }
+        }
         assert!(menu_items(false, false, true, false).iter().any(|(_, s)| *s == "Show Windows taskbar"));
         assert!(!menu_items(false, false, false, false).iter().any(|(_, s)| *s == "Show Windows taskbar"));
         assert!(menu_items(true, false, false, false).iter().any(|(_, s)| *s == "Show notch"));

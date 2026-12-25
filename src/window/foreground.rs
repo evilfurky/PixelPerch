@@ -14,6 +14,7 @@ use std::cell::Cell;
 
 use windows::Win32::Foundation::{HWND, LPARAM, RECT, WPARAM};
 use windows::Win32::Graphics::Gdi::{HMONITOR, MONITOR_DEFAULTTONEAREST, MonitorFromRect, MonitorFromWindow};
+use windows::Win32::System::SystemInformation::GetTickCount64;
 use windows::Win32::UI::Accessibility::{HWINEVENTHOOK, SetWinEventHook, UnhookWinEvent};
 use windows::Win32::UI::WindowsAndMessaging::{
     EVENT_OBJECT_LOCATIONCHANGE, EVENT_SYSTEM_FOREGROUND, EVENT_SYSTEM_MINIMIZEEND, EVENT_SYSTEM_MINIMIZESTART, EnumWindows, GWL_EXSTYLE, GWL_STYLE, GetForegroundWindow, GetWindowLongW, GetWindowRect,
@@ -34,6 +35,15 @@ thread_local! {
     static MIN_HOOK: Cell<isize> = const { Cell::new(0) };
     static LOC_HOOK: Cell<isize> = const { Cell::new(0) };
     static LOC_PID: Cell<u32> = const { Cell::new(0) };
+    static MOVED_AT: Cell<u64> = const { Cell::new(0) };
+}
+
+/// A window being dragged says so at every step of the pointer; the app looks
+/// at it at most this often, and once more when it has come to rest.
+const MOVE_EVERY_MS: u64 = 100;
+
+fn look_at_move(last: u64, now: u64) -> bool {
+    now.saturating_sub(last) >= MOVE_EVERY_MS
 }
 
 /// An app's window on the island's screen.
@@ -138,10 +148,19 @@ fn post() {
 }
 
 /// Re-scopes the location hook to the current foreground window's process.
-fn rehook_location() {
+/// Uses `hint` if `GetForegroundWindow()` is momentarily null during activation.
+fn rehook_location_for(hint: Option<HWND>) {
     unsafe {
+        let mut fg = GetForegroundWindow();
+        if fg.0.is_null() {
+            if let Some(h) = hint {
+                fg = h;
+            }
+        }
         let mut pid = 0u32;
-        GetWindowThreadProcessId(GetForegroundWindow(), Some(&mut pid));
+        if !fg.0.is_null() {
+            GetWindowThreadProcessId(fg, Some(&mut pid));
+        }
         if pid == LOC_PID.with(|p| p.get()) && LOC_HOOK.with(|h| h.get()) != 0 {
             return;
         }
@@ -166,6 +185,13 @@ fn rehook_location() {
     }
 }
 
+/// Ensures the location hook tracks whichever window is currently in front.
+pub fn refresh_hook() {
+    if FG_HOOK.with(|h| h.get()) != 0 {
+        rehook_location_for(None);
+    }
+}
+
 unsafe extern "system" fn on_event(
     _hook: HWINEVENTHOOK,
     event: u32,
@@ -176,7 +202,7 @@ unsafe extern "system" fn on_event(
     _time: u32,
 ) {
     if event == EVENT_SYSTEM_FOREGROUND {
-        rehook_location();
+        rehook_location_for(Some(hwnd));
         post();
         return;
     }
@@ -186,7 +212,11 @@ unsafe extern "system" fn on_event(
     }
     // Location: only the foreground window itself, not carets/cursors/children.
     if id_object == OBJID_WINDOW.0 && id_child == 0 && hwnd == unsafe { GetForegroundWindow() } {
-        post();
+        let now = unsafe { GetTickCount64() };
+        if look_at_move(MOVED_AT.get(), now) {
+            MOVED_AT.set(now);
+            post();
+        }
     }
 }
 
@@ -210,7 +240,7 @@ pub fn start(hwnd: HWND) {
         let h = SetWinEventHook(EVENT_SYSTEM_MINIMIZESTART, EVENT_SYSTEM_MINIMIZEEND, None, Some(on_event), 0, 0, WINEVENT_OUTOFCONTEXT | WINEVENT_SKIPOWNPROCESS);
         MIN_HOOK.with(|c| c.set(h.0 as isize));
     }
-    rehook_location();
+    rehook_location_for(None);
 }
 
 /// Stops watching (hide_in_fullscreen and dodge both off, or shutdown).
@@ -271,6 +301,18 @@ mod tests {
         assert_eq!(screen_state(&[small.clone(), max], SCREEN), (false, true));
         assert_eq!(screen_state(&[small], SCREEN), (false, false));
         assert_eq!(screen_state(&[], SCREEN), (false, false));
+    }
+
+    #[test]
+    fn a_dragged_window_is_looked_at_ten_times_a_second_at_most() {
+        let looks = (1000..2000).scan(0, |last, now| {
+            let look = look_at_move(*last, now);
+            if look {
+                *last = now;
+            }
+            Some(look)
+        });
+        assert_eq!(looks.filter(|l| *l).count(), 10);
     }
 
     #[test]

@@ -31,7 +31,7 @@ pub enum PopupKind {
     /// A reminder from the Calendar tab.
     Reminder { what: String, when: String },
     /// `aumid`: the app it came from, opened by a click (empty: unknown).
-    Notification { app: String, title: String, aumid: String },
+    Notification { app: String, title: String, body: String, aumid: String },
     /// Something the Tools tab has done (or couldn't do).
     Note { glyph: char, title: String, detail: String },
 }
@@ -147,6 +147,16 @@ fn on_off(b: bool) -> String {
     if b { tr("On").into() } else { tr("Off").into() }
 }
 
+/// A notification's two lines: who it is from, and what it says (#284).
+fn notification_lines(app: &str, title: &str, body: &str) -> (String, String) {
+    let said = body.lines().map(str::trim).find(|l| !l.is_empty());
+    match said {
+        None => (app.into(), title.into()),
+        Some(said) if title.is_empty() || title == app => (app.into(), said.into()),
+        Some(said) => (format!("{app} · {title}"), said.into()),
+    }
+}
+
 pub fn popup_content(k: &PopupKind) -> PopupContent {
     let (glyph, title, detail, level) = match k {
         PopupKind::Volume { level, muted } => {
@@ -181,7 +191,10 @@ pub fn popup_content(k: &PopupKind) -> PopupContent {
         PopupKind::Error(msg) => ('\u{E783}', tr("Settings error").into(), msg.clone(), None),
         PopupKind::Timer { minutes } => ('\u{E916}', tr("Time's up").into(), trf("Your {} minute timer", &[minutes]), None),
         PopupKind::Reminder { what, when } => ('\u{E787}', what.clone(), when.clone(), None),
-        PopupKind::Notification { app, title, .. } => ('\u{EA8F}', app.clone(), title.clone(), None),
+        PopupKind::Notification { app, title, body, .. } => {
+            let (head, line) = notification_lines(app, title, body);
+            ('\u{EA8F}', head, line, None)
+        }
         PopupKind::Note { glyph, title, detail } => (*glyph, title.clone(), detail.clone(), None),
     };
     let muted = matches!(k, PopupKind::Volume { muted: true, .. });
@@ -241,6 +254,19 @@ pub fn draw(p: &mut Painter, r: RectF, k: &PopupKind) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_notification_says_who_it_is_from_and_what() {
+        let lines = |title, body| {
+            let (a, b) = notification_lines("QQ", title, body);
+            format!("{a}|{b}")
+        };
+        assert_eq!(lines("My phone", "123"), "QQ · My phone|123");
+        assert_eq!(lines("My phone", "\n first \nsecond"), "QQ · My phone|first");
+        assert_eq!(lines("My phone", ""), "QQ|My phone");
+        assert_eq!(lines("QQ", "123"), "QQ|123");
+        assert_eq!(lines("", "123"), "QQ|123");
+    }
 
     #[test]
     fn volume_content_shows_percent_and_mute_glyph() {

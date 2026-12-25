@@ -1,9 +1,11 @@
 //! The bar clock: its text and when to redraw it next.
 
 use windows::Win32::Foundation::SYSTEMTIME;
-use windows::Win32::Globalization::{DATE_LONGDATE, DATE_SHORTDATE, ENUM_DATE_FORMATS_FLAGS, GetDateFormatEx, GetTimeFormatEx, TIME_FORMAT_FLAGS, TIME_NOSECONDS, TIME_NOTIMEMARKER};
+use windows::Win32::Globalization::{DATE_LONGDATE, DATE_SHORTDATE, ENUM_DATE_FORMATS_FLAGS, GetDateFormatEx, GetTimeFormatEx, GetUserDefaultLocaleName, TIME_FORMAT_FLAGS, TIME_NOSECONDS, TIME_NOTIMEMARKER};
 use windows::Win32::System::SystemInformation::GetLocalTime;
 use windows::core::{PCWSTR, w};
+
+use crate::config::ClockDate;
 
 const MINUTE_MS: u32 = 60_000;
 
@@ -51,10 +53,39 @@ fn date_text() -> String {
     wide_to_string(&buf, n)
 }
 
-/// Today in short, with its weekday ("Mon 7 Dec").
-pub fn day_text() -> String {
+/// Today as the closed island's clock shows it ("Mon 7 Dec"); empty when
+/// only the time is wanted.
+pub fn day_text(style: ClockDate) -> String {
+    match style {
+        ClockDate::None => String::new(),
+        ClockDate::Weekday => date_picture(None, w!("ddd")),
+        ClockDate::Day => date_picture(None, day_order(&user_locale())),
+        ClockDate::Short => date_text(),
+        ClockDate::Iso => date_picture(None, w!("yyyy-MM-dd")),
+    }
+}
+
+/// The weekday, day and month in the order the language writes them: the dates
+/// are in Windows' own language, so its locale decides.
+fn day_order(locale: &str) -> PCWSTR {
+    match locale.split('-').next().unwrap_or_default().to_ascii_lowercase().as_str() {
+        "zh" | "ja" => w!("M'月'd'日' ddd"),
+        "ko" => w!("M'월' d'일' ddd"),
+        _ => w!("ddd d MMM"),
+    }
+}
+
+fn user_locale() -> String {
+    let mut buf = [0u16; 85];
+    let n = unsafe { GetUserDefaultLocaleName(&mut buf) };
+    wide_to_string(&buf, n)
+}
+
+/// `day` (today if none) written after `picture`, in the user's language.
+fn date_picture(day: Option<&SYSTEMTIME>, picture: PCWSTR) -> String {
     let mut buf = [0u16; 64];
-    let n = unsafe { GetDateFormatEx(PCWSTR::null(), ENUM_DATE_FORMATS_FLAGS(0), None, w!("ddd d MMM"), Some(&mut buf), PCWSTR::null()) };
+    let day = day.map(std::ptr::from_ref);
+    let n = unsafe { GetDateFormatEx(PCWSTR::null(), ENUM_DATE_FORMATS_FLAGS(0), day, picture, Some(&mut buf), PCWSTR::null()) };
     wide_to_string(&buf, n)
 }
 
@@ -96,6 +127,28 @@ mod tests {
         assert_eq!(ms_to_next_minute(15, 250), 44_750);
         assert_eq!(ms_to_next_minute(59, 999), 1);
         assert_eq!(ms_to_next_minute(0, 0), 60_000);
+    }
+
+    #[test]
+    fn the_islands_day_follows_the_chosen_format() {
+        assert_eq!(day_text(ClockDate::None), "", "only the time");
+        assert_eq!(day_text(ClockDate::Short), date_text());
+        let iso = day_text(ClockDate::Iso);
+        assert!(iso.len() == 10 && iso.chars().filter(|c| *c == '-').count() == 2, "{iso}");
+        let (weekday, day) = (day_text(ClockDate::Weekday), day_text(ClockDate::Day));
+        assert!(!weekday.is_empty() && day.starts_with(&weekday) && day.len() > weekday.len(), "{weekday} / {day}");
+    }
+
+    #[test]
+    fn the_month_comes_first_where_it_is_written_so() {
+        let day = SYSTEMTIME { wYear: 2026, wMonth: 12, wDay: 19, wDayOfWeek: 6, ..Default::default() };
+        let shown = |l| date_picture(Some(&day), day_order(l));
+        assert!(shown("zh-CN").starts_with("12月19日 "), "{}", shown("zh-CN"));
+        assert!(shown("ja-JP").starts_with("12月19日 "));
+        assert!(shown("ko-KR").starts_with("12월 19일 "));
+        assert_eq!(shown("en-US"), shown("de-DE"));
+        assert!(!shown("en-US").starts_with("12"));
+        assert!(!user_locale().is_empty());
     }
 
     #[test]

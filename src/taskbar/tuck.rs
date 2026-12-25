@@ -171,6 +171,7 @@ impl Host {
             }
         }
         if reshaped {
+            self.raise_later();
             self.keep_space();
         }
     }
@@ -216,6 +217,7 @@ impl Host {
         if was.place() == next.place() {
             return;
         }
+        self.raise_later();
         let done = if next.place() == Place::Out {
             // Drawn before it slides in: it may be out of date.
             let ready = self.bars[i].open_up();
@@ -260,6 +262,20 @@ impl Host {
     pub(super) fn call_out(&mut self, i: usize) {
         let next = self.bars[i].hiding.call();
         self.apply_hiding(i, next);
+    }
+
+    /// Window `w` began to flash: the tucked docks with its button come out
+    /// for a moment. The one in front needs no showing.
+    pub(super) fn show_flash(&mut self, w: isize) {
+        if self.tasks.active() == Some(w) {
+            return;
+        }
+        for i in 0..self.bars.len() {
+            if self.bar_groups(i).iter().any(|g| g.windows.contains(&w)) {
+                let next = self.bars[i].hiding.flash();
+                self.apply_hiding(i, next);
+            }
+        }
     }
 
     pub(super) fn on_away_timer(&mut self, i: usize) {

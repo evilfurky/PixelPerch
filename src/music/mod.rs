@@ -22,6 +22,11 @@ pub struct MediaSnapshot {
     pub rate: f64,
     /// Encoded thumbnail (PNG/JPEG), present when the track has art.
     pub art: Option<std::sync::Arc<Vec<u8>>>,
+    /// The player said it can't jump to another place in the track (#244).
+    pub no_seek: bool,
+    /// Which of the open players this is, and how many there are (#261).
+    pub player: usize,
+    pub players: usize,
 }
 
 /// Things the music panel can ask the session to do.
@@ -32,4 +37,6 @@ pub enum MusicAction {
     Prev,
     /// Seek to a fraction (0..=1) of the track.
     Seek(f32),
+    /// Shows the next open player (#261).
+    Switch,
 }

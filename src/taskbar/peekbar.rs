@@ -243,8 +243,10 @@ impl Host {
                         }
                         self.look_again();
                     } else {
+                        // The previews go last: a minimised window may not come
+                        // back once they are gone (#285).
+                        winwatch::activate_from(p.hwnd, h);
                         self.close_peek();
-                        winwatch::activate(h);
                     }
                 }
             }

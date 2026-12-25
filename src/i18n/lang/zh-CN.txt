@@ -49,17 +49,25 @@ Brightness	亮度
 Built-in screen	内置屏幕
 Click	点击
 Ctrl+Shift+Space	Ctrl+Shift+Space
+Device Manager	设备管理器
+Disk Management	磁盘管理
+Environment variables	环境变量
 Focus	专注
 Focus can't be changed on this Windows build	此 Windows 版本无法更改专注
 Focus is off	专注已关闭
 Focus is on	专注已开启
+Group Policy	组策略
 Hover	悬停
+Local Security Policy	本地安全策略
+Network connections	网络连接
 Notifications show up again	通知会重新显示
 Notifications wait in their tab	通知会留在通知标签页中
 Open island	打开岛屿
 Open island key	打开岛屿的按键
 Opens or closes the island from any app	从任何应用程序打开或关闭岛屿
 Point at the closed island, or click it	将光标置于关闭的岛屿上，或点击它
+Power plans	电源计划
+Programs and Features	程序和功能
 Screen {}	屏幕 {}
 Brightness can't be changed on this screen	无法更改此屏幕的亮度
 Busy	忙碌
@@ -129,6 +137,8 @@ Data & about	数据和关于
 Data folder	数据文件夹
 Data usage	数据使用量
 Date and time	日期和时间
+Date on the island's clock	灵动岛时钟上的日期
+Day and month	日和月
 Default apps	默认应用
 Delete it?	删除？
 Delete settings and history too	同时删除设置和历史记录
@@ -279,6 +289,7 @@ Music	音乐
 Muted	已静音
 Muted apps	已静音的应用
 NET	网络
+NPU	NPU
 Narrator	讲述人
 Nature	自然
 Nearby sharing	就近共享
@@ -314,6 +325,8 @@ Not converted: {}	未转换：{}
 Not converted: {} and {} more	未转换：{} 及另外 {} 个
 Not read yet	尚未读取
 Not set up	未设置
+Not saved. PixelPerch can't write to its folder: {}	未保存。PixelPerch 无法写入其文件夹：{}
+Not saved. There is a mistake in config.toml.	未保存。config.toml 中有错误。
 Not supported on this Windows build	此 Windows 版本不支持
 Not there now	已不在原处
 Notch	刘海
@@ -339,11 +352,12 @@ Office couldn't be started	无法启动 Office
 Office couldn't convert that file	Office 无法转换该文件
 Office took too long	Office 耗时过长
 On	开
-On GitHub, every 10 minutes; they are installed when you say so	每 10 分钟在 GitHub 上检查一次；经你同意后才安装
+On GitHub, every hour; they are installed when you say so	每小时在 GitHub 上检查一次；经你同意后才安装
 On the island, 10 minutes before each one starts	在每个日程开始前 10 分钟显示在灵动岛上
 On the left, under “Settings for my calendars”, pick a calendar.	在左侧“我的日历的设置”下，选择一个日历。
 One moment	请稍候
 Only icons on the buttons	按钮上仅显示图标
+Only open apps	仅已打开的应用
 Only read: PixelPerch never changes your calendar.	只读：PixelPerch 绝不会更改你的日历。
 Only that screen's	仅该屏幕上的
 Opacity	不透明度
@@ -381,7 +395,7 @@ PixelPerch is running	PixelPerch 正在运行
 PixelPerch is still in use: {}	PixelPerch 仍在使用中：{}
 PixelPerch is still running and couldn't be closed: {}	PixelPerch 仍在运行，无法关闭：{}
 PixelPerch isn't in that folder any more	PixelPerch 已不在该文件夹中
-PixelPerch needs Windows 11.	PixelPerch 需要 Windows 11。
+PixelPerch needs Windows 11, or Windows 10 version 2004 or later.	PixelPerch 需要 Windows 11，或 Windows 10 版本 2004 及更高版本。
 PixelPerch's controls on the island, or Windows' quick settings	灵动岛上的 PixelPerch 控件，或 Windows 快速设置
 PixelPerch's own dock	PixelPerch 自己的程序坞
 Popup time	弹窗时长
@@ -443,6 +457,7 @@ Show notch	显示刘海
 Show notifications	显示通知
 Show tray icon	显示托盘图标
 Showers	阵雨
+Shown beside the time; Windows means your short date	显示在时间旁边；Windows 即您的短日期格式
 Shows when it's muted or in use; a click opens its settings	麦克风静音或使用中时显示，单击可打开麦克风设置
 Shrink to a thin line so it never covers tabs	缩成细线，避免遮挡标签页
 Side	位置
@@ -452,6 +467,7 @@ Snow	雪
 Solid when closed	收起时不透明
 Some files are still in use: {}	部分文件仍在使用中：{}
 Sound	声音
+Sound devices	声音设备
 Sound output	声音输出
 Space	太空
 Space between an island dock and the screen edge	灵动岛样式程序坞与屏幕边缘的间距
@@ -467,6 +483,7 @@ Stopped; the rest wasn't converted	已停止；其余文件未转换
 Storage	存储
 Sunset	日落
 Synced lyrics	同步歌词
+System properties	系统属性
 Tabs	标签页
 Task Manager	任务管理器
 Task Manager order	任务管理器排序
@@ -596,12 +613,14 @@ Windows didn't change the mobile hotspot	Windows 未更改移动热点
 Windows didn't take the certificate	Windows 未接受该证书
 Windows didn't take the picture	Windows 未接受该图片
 Windows didn't turn {} on	Windows 未能开启 {}
+Windows features	Windows 功能
 Windows has no support for this file's format	Windows 不支持此文件的格式
 Windows hasn't found your Bluetooth devices. If its own Bluetooth page keeps searching too, Windows can look for the problem.	Windows 未找到你的蓝牙设备。如果 Windows 自己的蓝牙页面也一直在搜索，可以让 Windows 查找问题。
 Windows kept {} on	Windows 使 {} 保持开启
 Windows notifications in the island	灵动岛中的 Windows 通知
 Windows refused the change	Windows 拒绝了此更改
 Windows refused the change ({})	Windows 拒绝了此更改（{}）
+Windows tool	Windows 工具
 Windows' folder wasn't found	未找到 Windows 文件夹
 Windows' picture support is missing	缺少 Windows 图片支持组件
 Windows' search isn't running, so files are left out	Windows 搜索未运行，因此不包括文件
@@ -712,11 +731,13 @@ Looking for apps on this PC…	正在查找此电脑上的应用…
 No AI apps found on this PC.	此电脑上未找到 AI 应用。
 Nothing to do	没有待办
 Or copy a website's link or a program's path, then press Paste link.	或复制网站链接或程序路径，然后按“粘贴链接”。
+Other screen	其他屏幕
 Player to follow	优先显示的播放器
 The AI tab is full: hide one to add another.	AI 标签页已满。请先隐藏一个助手，再添加新助手。
 The clipboard has no link or program path.	剪贴板中没有链接或程序路径。
 The one playing	正在播放的应用
 Website	网站
+Weekday	星期
 When several apps have music, the island shows this one	多个应用同时播放音乐时，灵动岛会显示所选播放器
 Which assistants the AI tab shows	AI 标签页显示哪些助手
 Pop up when Windows' banners are off	关闭 Windows 通知横幅后仍弹出提醒
@@ -744,3 +765,16 @@ Lyrics on closed island	关闭状态的灵动岛显示歌词
 Show the current line on the closed island while playing	播放时在关闭状态的灵动岛上显示当前行
 Always show clock in fullscreen	全屏模式下常驻显示时钟
 Keeps the clock pill visible even when a fullscreen app is open	打开全屏应用或视频时仍保持顶部时钟胶囊可见
+IME mode	输入法模式
+Whether a Chinese, Japanese or Korean keyboard types its own letters or English	显示中文、日文或韩文键盘当前输入本国文字还是英文
+Which one?	是哪一个？
+Backup	备份
+Settings, notes, tasks and reminders in one file	设置、笔记、任务和提醒都在一个文件里
+Export	导出
+Restore	恢复
+Restore and restart	恢复并重启
+Saved. Anyone who has the file can read the notes in it.	已保存。拿到这个文件的人都能看到里面的笔记。
+This replaces your settings, notes, tasks and reminders.	这会替换你的设置、笔记、任务和提醒。
+The backup couldn't be saved.	无法保存备份。
+This is no PixelPerch backup, or it is damaged.	这不是 PixelPerch 备份，或者文件已损坏。
+The backup couldn't be restored. Nothing was changed.	无法恢复备份。没有任何更改。

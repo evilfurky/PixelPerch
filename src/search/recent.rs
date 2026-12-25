@@ -5,7 +5,7 @@ use std::path::{Path, PathBuf};
 
 use serde::{Deserialize, Serialize};
 
-use super::pages::PAGES;
+use super::pages;
 use super::{Found, Target};
 use crate::kept;
 use crate::log;
@@ -31,14 +31,14 @@ enum Kind {
 }
 
 impl Entry {
-    /// None: an answer, which is not kept.
+    /// None: an answer or a window, which are not kept.
     fn of(f: &Found) -> Option<Entry> {
         let (kind, what) = match &f.target {
             Target::App(id) => (Kind::App, id.as_str()),
             Target::Page(address) => (Kind::Page, *address),
             Target::File(path) => (Kind::File, path.as_str()),
             Target::Web(words) => (Kind::Web, words.as_str()),
-            Target::Answer(_) => return None,
+            Target::Answer(_) | Target::Window(_) => return None,
         };
         Some(Entry { kind, name: f.name.clone(), detail: f.detail.clone(), what: what.into() })
     }
@@ -47,7 +47,7 @@ impl Entry {
     fn found(self) -> Option<Found> {
         let target = match self.kind {
             Kind::App => Target::App(self.what),
-            Kind::Page => Target::Page(PAGES.iter().find(|p| p.address == self.what)?.address),
+            Kind::Page => Target::Page(pages::at(&self.what)?.address),
             Kind::File => Target::File(self.what),
             Kind::Web => Target::Web(self.what),
         };
@@ -88,7 +88,7 @@ impl Recent {
     }
 
     pub fn add(&mut self, f: &Found) {
-        if matches!(f.target, Target::Answer(_)) {
+        if matches!(f.target, Target::Answer(_) | Target::Window(_)) {
             return;
         }
         self.set(with(&self.list, f));

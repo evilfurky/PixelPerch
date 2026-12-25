@@ -4,21 +4,24 @@
 
 # PixelPerch
 
-**A Dynamic Island and a glass dock for Windows 11. One small file, written in Rust.**
+**A Dynamic Island and a glass dock for Windows 11 and Windows 10, on x64 and ARM64. One small file, written in Rust.**
 
 [![Latest release](https://img.shields.io/github/v/release/Rover1218/PixelPerch)](https://github.com/Rover1218/PixelPerch/releases/latest)
 [![Licence: MIT](https://img.shields.io/badge/licence-MIT-blue)](LICENSE)
-![Windows 11](https://img.shields.io/badge/Windows-11-0078D4)
+![Windows 11 and 10](https://img.shields.io/badge/Windows-11%20%7C%2010-0078D4)
+![x64 and ARM64](https://img.shields.io/badge/PC-x64%20%7C%20ARM64-0078D4)
 
 <a href="https://apps.microsoft.com/detail/9P2959VB9726"><img src="https://get.microsoft.com/images/en-us%20dark.svg" width="220" alt="Get it from Microsoft"></a>
 
 ### [⬇ Download PixelPerch-Setup.exe](https://github.com/Rover1218/PixelPerch/releases/latest/download/PixelPerch-Setup.exe)
 
-> **PixelPerch 1.3.0 is the most stable version so far**, and the smallest in a
-> while: about 3 MB. If you have an older one, please update.
+> **New in 1.4.0: Windows 10 and ARM64.** Both are first versions, so please
+> [say what doesn't work](https://github.com/Rover1218/PixelPerch/issues).
+> There are lyrics on the closed island, a switch between players, a dock button
+> for each browser profile and much more, in a file of about 3 MB.
 >
-> **Free here on GitHub, forever.** The Microsoft Store version is changing to
-> a one-time price of **1.99 USD**. It is the same app with the same features
+> **Free here on GitHub, forever.** The Microsoft Store version costs a
+> one-time **1.99 USD**. It is the same app with the same features
 > and the same updates. The price is for the convenience: Microsoft checks
 > and signs it, so Windows shows no warning, and the Store updates it for you.
 >
@@ -54,10 +57,29 @@ settings and more. If you like, it also replaces the taskbar with a glass dock.
 
 ## Install
 
-You need Windows 11. There are two ways. Pick one, not both:
-only one copy runs at a time, and each has its own settings.
+There are two ways. Pick one, not both: only one copy runs at a time, and each
+has its own settings.
 
-### From the Microsoft Store (changing to 1.99 USD)
+| Your PC | What to take |
+|---|---|
+| Windows 11 | the Microsoft Store, or [PixelPerch-Setup.exe](https://github.com/Rover1218/PixelPerch/releases/latest/download/PixelPerch-Setup.exe) |
+| Windows 11 on ARM (Snapdragon) | [PixelPerch-Setup-arm64.exe](https://github.com/Rover1218/PixelPerch/releases/latest/download/PixelPerch-Setup-arm64.exe) |
+| Windows 10, version 2004 or later | the same two: the Microsoft Store, or [PixelPerch-Setup.exe](https://github.com/Rover1218/PixelPerch/releases/latest/download/PixelPerch-Setup.exe) |
+
+<details>
+<summary><b>What is different on Windows 10 and ARM64?</b></summary>
+
+- **Windows 10** draws no blur behind windows like ours, so the glass is a
+  see-through tint, and Settings has a plain background. The fonts and icons are
+  Windows 10's own. The dock is the newest part there.
+- **ARM64** is the same app, built for ARM processors. It updates itself with
+  ARM's own file.
+- Not sure which version you have? Press Win+R and type `winver`; the processor
+  is in Windows Settings, System, About.
+
+</details>
+
+### From the Microsoft Store (1.99 USD)
 
 Open [PixelPerch in the Microsoft Store](https://apps.microsoft.com/detail/9P2959VB9726)
 and click **Get** or **Install**. Windows shows no warning, and the Store keeps
@@ -67,6 +89,7 @@ it up to date.
 
 1. Download
    [PixelPerch-Setup.exe](https://github.com/Rover1218/PixelPerch/releases/latest/download/PixelPerch-Setup.exe)
+   (on ARM: [PixelPerch-Setup-arm64.exe](https://github.com/Rover1218/PixelPerch/releases/latest/download/PixelPerch-Setup-arm64.exe))
    and open it.
 2. Windows may say "Windows protected your PC", because the file isn't signed
    with a paid certificate. Click **More info**, then **Run anyway**.
@@ -98,7 +121,8 @@ altogether, as it does with most small unsigned apps.
 ### Portable, without installing
 
 Download
-[PixelPerch-portable-x64.zip](https://github.com/Rover1218/PixelPerch/releases/latest/download/PixelPerch-portable-x64.zip),
+[PixelPerch-portable-x64.zip](https://github.com/Rover1218/PixelPerch/releases/latest/download/PixelPerch-portable-x64.zip)
+(on ARM: [PixelPerch-portable-arm64.zip](https://github.com/Rover1218/PixelPerch/releases/latest/download/PixelPerch-portable-arm64.zip)),
 unzip it anywhere and open `pixelperch.exe` inside. It is the same app: its
 settings stay in a `data` folder beside it, and updates replace it where it is.
 
@@ -112,11 +136,11 @@ in **Settings, General**.
 
 | | |
 |---|---|
-| **Music**: whatever plays on your PC, with a seek bar, volume and, if you like, synced lyrics. The closed island can show the time beside the music.<br>![Music](docs/pictures/music.png) | **Search** (Alt+Space): apps, settings, and files and folders on all your drives. With nothing typed, the last 10 things you opened.<br>![Search](docs/pictures/search.png) |
-| **AI**: ChatGPT, Claude, Gemini and others, one click away in your browser.<br>![AI](docs/pictures/ai.png) | **Calendar**: the month, and reminders. Write "call mum 6pm", and the island tells you then.<br>![Calendar](docs/pictures/calendar.png) |
+| **Music**: whatever plays on your PC, with a seek bar, volume and, if you like, synced lyrics, on the closed island too. When several apps have something playing, dots switch between them.<br>![Music](docs/pictures/music.png) | **Search** (Alt+Space): apps, settings, and files and folders on all your drives. Windows' own tools such as Device Manager are found too, and an open app comes to the front. Paste a path, and Enter opens that file or folder. With nothing typed, the last 10 things you opened.<br>![Search](docs/pictures/search.png) |
+| **AI**: ChatGPT, Claude, Gemini and others, one click away in your browser. Drag the tiles into your own order.<br>![AI](docs/pictures/ai.png) | **Calendar**: the month, and reminders. Write "call mum 6pm", and the island tells you then.<br>![Calendar](docs/pictures/calendar.png) |
 | **Notes**: write something down. It is saved by itself.<br>![Notes](docs/pictures/notes.png) | **File shelf**: drop files on the island, go to another folder or app, and drag them out again.<br>![File shelf](docs/pictures/shelf.png) |
 | **Widgets**: weather, your drives and a timer.<br>![Widgets](docs/pictures/widgets.png) | **Wallpapers**: sections such as Calm, Nature and Space, cut to your screen. "Daily" brings a new one every day. Off at first: switch it on in **Settings, Tabs**.<br>![Wallpapers](docs/pictures/wallpapers.png) |
-| **Tools**: screenshots, and files into other formats.<br>![Tools](docs/pictures/tools.png) | **Task Manager**: what your PC is doing, and an ✕ to end an app.<br>![Task Manager](docs/pictures/taskmgr.png) |
+| **Tools**: screenshots, and files into other formats.<br>![Tools](docs/pictures/tools.png) | **Task Manager**: what your PC is doing (the NPU too, if it has one), and an ✕ to end an app.<br>![Task Manager](docs/pictures/taskmgr.png) |
 | **Screen time**: how long you used each app, today and in the last 7 days.<br>![Screen time](docs/pictures/screentime.png) | **Clipboard**: what you copied, to paste, pin, search or drag out.<br>![Clipboard](docs/pictures/clipboard.png) |
 | **Notifications**: the same ones as in Windows' notification centre. A small count on the closed island says how many are new; click one to open its app, or swipe it aside.<br>![Notifications](docs/pictures/notifications.png) | **Quick Controls**: volume, brightness, Wi-Fi, Bluetooth, Focus, night light and more.<br>![Quick Controls](docs/pictures/controls.png) |
 
@@ -149,6 +173,14 @@ what is behind shows through the island and the dock.
 empty pill, or nothing at all until you point at it (**Hidden**, good for OLED
 screens). That is in **Settings** too.
 
+**The closed clock** can be up to 150% bigger (**Settings, Appearance**), and show
+the weekday, the date or only the time (**Settings, General**). It can also stay
+while an app is in fullscreen.
+
+**Opening it**: point at the island, or click it if you prefer; a key can open
+it from any app too. With two screens it can stay on the main one, on the other
+one, or follow the mouse.
+
 **Drives** in Widgets open in File Explorer with a click.
 
 *The pictures are drawn by the app itself with made-up content.*
@@ -157,8 +189,9 @@ screens). That is in **Settings** too.
 
 | Key | What it does |
 |---|---|
-| Alt+Space | Search. Enter opens, Ctrl+Enter shows the file's folder, Esc closes |
+| Alt+Space | Search. Enter opens, Ctrl+Enter shows the file's folder, Ctrl+Backspace deletes a word, Esc closes |
 | Ctrl+Print Screen | Screenshot: drag over an area or click a window; Enter takes the whole screen, Esc nothing |
+| Ctrl+Shift+Space, or Alt+` | Opens and closes the island. Off at first: **Settings, Behaviour**, "Open island key" |
 | Space on a file in Explorer | Preview |
 | Win+1 to Win+9 | The dock's apps, while the dock is on |
 
@@ -229,7 +262,8 @@ with a password, and videos Windows can't play, can't be converted.
 A click on a tile switches it. The **›** opens a page inside the island: Wi-Fi
 networks, Bluetooth devices, accessibility, projecting and casting. Scroll over
 the tiles for the second page. What your PC doesn't have, such as Wi-Fi on a
-desktop with a cable, is grey and comes last.
+desktop with a cable, is grey and comes last. On the sound page, each app has a
+volume and a mute button of its own.
 
 ## The dock
 
@@ -239,15 +273,21 @@ Off at first. Switch it on in **Settings, Taskbar**, and it takes the place of
 Windows' taskbar:
 
 - your pinned apps, running apps, and live previews of their windows
+- a button for each browser profile
+- with several screens: all apps on each dock, or only the ones open there
 - tray icons (on the main screen or on every one), battery, microphone, and a
   clock if you want one
 - unread notifications counted on the apps
 - at the bottom, top, left or right, on one screen or all
 - hanging from the edge like the island, or floating
-- hidden while a window is maximised, always, or never
+- hidden while a window is maximised, always, or never; an app that flashes for
+  attention brings it out for a few seconds
 
 With **Tray icons** set to **Main screen**, only the date and time follow
 the apps on other docks. Choose **Every screen** for all system controls.
+
+Right-click PixelPerch's tray icon to switch between the Windows taskbar
+and PixelPerch's dock.
 
 Drag apps to reorder them. Drop a file on an app to open it there.
 Right-click the Start button for Windows' quick links menu (as Win+X), and an
@@ -277,7 +317,7 @@ Microsoft checks each one first.
 **From the Microsoft Store:** the Store updates it.
 
 **With the setup file:** PixelPerch looks for a new version here on GitHub
-every ten minutes. When there is one, an **Update** button shows in the island.
+every hour. When there is one, an **Update** button shows in the island.
 One click puts it in place, and your settings stay. Nothing is installed without that click, and only
 updates signed with this project's own key are accepted.
 
@@ -297,7 +337,7 @@ files is sent.
 
 | Service | When | What it gets |
 |---|---|---|
-| GitHub | only with the setup file's copy: every ten minutes, with "Look for updates" on | a request for the newest version |
+| GitHub | only with the setup file's copy: every hour, with "Look for updates" on | a request for the newest version |
 | Open-Meteo | in the Widgets tab, once you typed a place | that place |
 | Wallhaven, Picsum, Bing | in the Wallpapers tab, and once a day with "Daily" on | the section you look at |
 | LRCLIB | while music plays, with "Synced lyrics" on (off at first) | the song's title and artist |
@@ -308,6 +348,12 @@ As with any website, these services see your internet address. The whole
 [privacy page](PRIVACY.md) is short, too.
 
 ## Your data
+
+A backup: **Settings, Data & about, Export** puts your settings, notes, tasks and
+reminders into one file, and **Restore** brings them back, on another PC too.
+PixelPerch then starts again. What you had before stays in `data\before-restore`.
+Clipboard history, screen time and calendar links aren't in the file. Keep it
+safe: anyone who has it can read the notes in it.
 
 Everything is in the `data` folder next to `pixelperch.exe`. Unless you chose
 another folder, that is `%LOCALAPPDATA%\Programs\PixelPerch\data`. The copy from
@@ -345,6 +391,11 @@ off "Show notification banners" in Windows Settings, System, Notifications.
 
 **A song doesn't show up.** The app that plays it must appear in Windows' own
 media controls. Browsers, Spotify and most players do.
+
+**"Set up" in the Notifications tab does nothing.** That was a fault of the
+portable copy up to 1.3.0. Update, then click **Set up** once more.
+
+**Does it work on Windows 10 or ARM?** Yes, since 1.4.0: see [Install](#install).
 
 **Something is wrong.**
 [Open an issue](https://github.com/Rover1218/PixelPerch/issues) and say what

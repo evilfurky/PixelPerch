@@ -10,7 +10,7 @@ use windows::Win32::UI::WindowsAndMessaging::{GetCursorPos, GetForegroundWindow,
 
 use super::bar::{BarHit, TRAY_ICON, centred};
 use super::buttons::OpenFlyout;
-use super::flyout::{self, Flyout, FlyoutKind};
+use super::flyout::{self, Flyout, FlyoutKind, RowHit};
 use super::tray::click::{TrayClick, post_click};
 use super::tray::host::Icon;
 use super::tray::parse::TrayId;
@@ -184,14 +184,7 @@ impl Host {
             }
         }
         if let Some(f) = self.flyout.as_ref().filter(|f| f.flyout.kind == FlyoutKind::TrayOverflow) {
-            let mut win = RECT::default();
-            if unsafe { GetWindowRect(f.flyout.hwnd, &mut win) }.is_ok() {
-                let (s, px) = (f.flyout.scale(), |v: f32, s: f32| (v * s).round() as i32);
-                for (c, ic) in flyout::overflow_cells(f.tray.len()).iter().zip(&f.tray) {
-                    let r = RectI { left: win.left + px(c.x, s), top: win.top + px(c.y, s), right: win.left + px(c.x + c.w, s), bottom: win.top + px(c.y + c.h, s) };
-                    rects.push((ic.id, r));
-                }
-            }
+            rects.extend(f.tray.iter().map(|ic| ic.id).zip(overflow_on_screen(f)));
         }
         t.set_rects(rects);
     }
@@ -370,6 +363,19 @@ impl Host {
         }
     }
 
+    /// The pointer has rested on an icon in the "^" flyout: its tip, and the
+    /// hover its app may want, as for the icons on the dock (#177).
+    pub(super) fn on_overflow_hover(&mut self) {
+        let Some(f) = self.flyout.as_ref().filter(|f| f.is_overflow()) else { return };
+        let Some(RowHit::Open(k)) = f.hover else { return };
+        let (Some(icon), Some(anchor)) = (f.tray.get(k).cloned(), overflow_on_screen(f).get(k).copied()) else { return };
+        let bar = f.bar;
+        let Some(mon) = self.bars.get(bar).map(|b| b.monitor.clone()) else { return };
+        self.publish_tray_rects_for(Some(bar));
+        post_click(&icon, TrayClick::Hover, cursor());
+        self.tip.show(&self.dev, &self.text, &self.theme, &icon.tip, anchor, &mon, self.side);
+    }
+
     /// The volume changed: a tip up over the speaker says the new level at
     /// once, not only when the pointer comes back (#60).
     pub(super) fn update_sound_tip(&mut self, volume: Option<(f32, bool)>) {
@@ -431,6 +437,17 @@ impl Host {
         let mon = self.bars[i].monitor.clone();
         self.tip.show(&self.dev, &self.text, &self.theme, &text, anchor, &mon, self.side);
     }
+}
+
+/// Where an open "^" flyout's icons are (screen px); none if its window is gone.
+fn overflow_on_screen(f: &OpenFlyout) -> Vec<RectI> {
+    let mut win = RECT::default();
+    if unsafe { GetWindowRect(f.flyout.hwnd, &mut win) }.is_err() {
+        return Vec::new();
+    }
+    let px = |v: f32| (v * f.flyout.scale()).round() as i32;
+    let cells = flyout::overflow_cells(f.tray.len());
+    cells.iter().map(|c| RectI { left: win.left + px(c.x), top: win.top + px(c.y), right: win.left + px(c.x + c.w), bottom: win.top + px(c.y + c.h) }).collect()
 }
 
 /// "Volume 45%", or "Muted".

@@ -49,17 +49,25 @@ Brightness	Brilho
 Built-in screen	Tela integrada
 Click	Clique
 Ctrl+Shift+Space	Ctrl+Shift+Espaço
+Device Manager	Gerenciador de Dispositivos
+Disk Management	Gerenciamento de Disco
+Environment variables	Variáveis de ambiente
 Focus	Foco
 Focus can't be changed on this Windows build	Não é possível mudar o foco nesta versão do Windows
 Focus is off	Foco desativado
 Focus is on	Foco ativado
+Group Policy	Política de Grupo
 Hover	Passar o ponteiro
+Local Security Policy	Política de Segurança Local
+Network connections	Conexões de rede
 Notifications show up again	As notificações voltam a aparecer
 Notifications wait in their tab	As notificações esperam na aba delas
 Open island	Abrir a ilha
 Open island key	Tecla para abrir a ilha
 Opens or closes the island from any app	Abre ou fecha a ilha a partir de qualquer aplicativo
 Point at the closed island, or click it	Aponte para a ilha fechada ou clique nela
+Power plans	Planos de energia
+Programs and Features	Programas e Recursos
 Screen {}	Tela {}
 Brightness can't be changed on this screen	Não é possível mudar o brilho desta tela
 Busy	Ocupado
@@ -129,6 +137,8 @@ Data & about	Dados e sobre
 Data folder	Pasta de dados
 Data usage	Uso de dados
 Date and time	Data e hora
+Date on the island's clock	Data no relógio da ilha
+Day and month	Dia e mês
 Default apps	Aplicativos padrão
 Delete it?	Excluir?
 Delete settings and history too	Excluir também configurações e histórico
@@ -279,6 +289,7 @@ Music	Música
 Muted	Mudo
 Muted apps	Aplicativos silenciados
 NET	REDE
+NPU	NPU
 Narrator	Narrador
 Nature	Natureza
 Nearby sharing	Compartilhamento por proximidade
@@ -314,6 +325,8 @@ Not converted: {}	Não convertido: {}
 Not converted: {} and {} more	Não convertidos: {} e mais {}
 Not read yet	Ainda não lido
 Not set up	Não configurado
+Not saved. PixelPerch can't write to its folder: {}	Não foi salvo. O PixelPerch não consegue gravar na pasta dele: {}
+Not saved. There is a mistake in config.toml.	Não foi salvo. Há um erro no config.toml.
 Not supported on this Windows build	Sem suporte nesta versão do Windows
 Not there now	Não está mais lá
 Notch	Notch
@@ -339,11 +352,12 @@ Office couldn't be started	Não foi possível iniciar o Office
 Office couldn't convert that file	O Office não conseguiu converter esse arquivo
 Office took too long	O Office demorou demais
 On	Ativado
-On GitHub, every 10 minutes; they are installed when you say so	No GitHub, a cada 10 minutos; são instaladas quando você quiser
+On GitHub, every hour; they are installed when you say so	No GitHub, a cada hora; são instaladas quando você quiser
 On the island, 10 minutes before each one starts	Na ilha, 10 minutos antes de cada um começar
 On the left, under “Settings for my calendars”, pick a calendar.	À esquerda, em “Configurações das minhas agendas”, escolha uma agenda.
 One moment	Um momento
 Only icons on the buttons	Apenas ícones nos botões
+Only open apps	Só os abertos
 Only read: PixelPerch never changes your calendar.	Somente leitura: o PixelPerch nunca altera seu calendário.
 Only that screen's	Só os daquela tela
 Opacity	Opacidade
@@ -381,7 +395,7 @@ PixelPerch is running	O PixelPerch está em execução
 PixelPerch is still in use: {}	O PixelPerch ainda está em uso: {}
 PixelPerch is still running and couldn't be closed: {}	O PixelPerch ainda está em execução e não pôde ser fechado: {}
 PixelPerch isn't in that folder any more	O PixelPerch não está mais nessa pasta
-PixelPerch needs Windows 11.	O PixelPerch requer o Windows 11.
+PixelPerch needs Windows 11, or Windows 10 version 2004 or later.	O PixelPerch requer o Windows 11 ou o Windows 10 versão 2004 ou posterior.
 PixelPerch's controls on the island, or Windows' quick settings	Os controles do PixelPerch na ilha ou as configurações rápidas do Windows
 PixelPerch's own dock	O dock do próprio PixelPerch
 Popup time	Tempo dos pop-ups
@@ -443,6 +457,7 @@ Show notch	Mostrar notch
 Show notifications	Mostrar notificações
 Show tray icon	Mostrar ícone da bandeja
 Showers	Pancadas de chuva
+Shown beside the time; Windows means your short date	Aparece ao lado da hora; Windows é a sua data curta
 Shows when it's muted or in use; a click opens its settings	Aparece se o microfone estiver em uso ou sem som. Clique para abrir as configurações dele
 Shrink to a thin line so it never covers tabs	Encolher para uma linha fina e nunca cobrir abas
 Side	Lado
@@ -452,6 +467,7 @@ Snow	Neve
 Solid when closed	Opaca quando fechada
 Some files are still in use: {}	Alguns arquivos ainda estão em uso: {}
 Sound	Som
+Sound devices	Dispositivos de som
 Sound output	Saída de som
 Space	Espaço
 Space between an island dock and the screen edge	Espaço entre um dock em ilha e a borda da tela
@@ -467,6 +483,7 @@ Stopped; the rest wasn't converted	Parado; o resto não foi convertido
 Storage	Armazenamento
 Sunset	Pôr do sol
 Synced lyrics	Letras sincronizadas
+System properties	Propriedades do sistema
 Tabs	Guias
 Task Manager	Gerenciador de Tarefas
 Task Manager order	Ordem do Gerenciador de Tarefas
@@ -596,12 +613,14 @@ Windows didn't change the mobile hotspot	O Windows não alterou o hotspot móvel
 Windows didn't take the certificate	O Windows não aceitou o certificado
 Windows didn't take the picture	O Windows não aceitou a imagem
 Windows didn't turn {} on	O Windows não ativou {}
+Windows features	Recursos do Windows
 Windows has no support for this file's format	O Windows não dá suporte ao formato deste arquivo
 Windows hasn't found your Bluetooth devices. If its own Bluetooth page keeps searching too, Windows can look for the problem.	O Windows não encontrou seus dispositivos Bluetooth. Se a própria página de Bluetooth dele também continuar procurando, o Windows pode procurar o problema.
 Windows kept {} on	O Windows manteve {} ativado
 Windows notifications in the island	Notificações do Windows na ilha
 Windows refused the change	O Windows recusou a alteração
 Windows refused the change ({})	O Windows recusou a alteração ({})
+Windows tool	Ferramenta do Windows
 Windows' folder wasn't found	A pasta do Windows não foi encontrada
 Windows' picture support is missing	O suporte a imagens do Windows está ausente
 Windows' search isn't running, so files are left out	A pesquisa do Windows não está em execução, então os arquivos ficam de fora
@@ -712,11 +731,13 @@ Looking for apps on this PC…	Procurando apps neste PC…
 No AI apps found on this PC.	Nenhum app de IA encontrado neste PC.
 Nothing to do	Nada a fazer
 Or copy a website's link or a program's path, then press Paste link.	Ou copie o link de um site ou o caminho de um programa e pressione Colar link.
+Other screen	Outra tela
 Player to follow	Player preferido
 The AI tab is full: hide one to add another.	A guia IA está cheia. Oculte um assistente para adicionar outro.
 The clipboard has no link or program path.	A área de transferência não tem um link nem caminho de programa.
 The one playing	Player ativo
 Website	Site
+Weekday	Dia da semana
 When several apps have music, the island shows this one	Quando vários apps tocam música, a ilha mostra o player escolhido
 Which assistants the AI tab shows	Quais assistentes a guia IA mostra
 Pop up when Windows' banners are off	Mostrar avisos mesmo sem banners do Windows
@@ -744,3 +765,16 @@ Lyrics on closed island	Letras na ilha fechada
 Show the current line on the closed island while playing	Mostrar a linha atual na ilha fechada durante a reprodução
 Always show clock in fullscreen	Sempre mostrar o relógio em tela cheia
 Keeps the clock pill visible even when a fullscreen app is open	Mantém a pílula do relógio visível mesmo em tela cheia
+IME mode	Modo IME
+Whether a Chinese, Japanese or Korean keyboard types its own letters or English	Se um teclado chinês, japonês ou coreano digita seus próprios caracteres ou inglês
+Which one?	Qual deles?
+Backup	Backup
+Settings, notes, tasks and reminders in one file	Configurações, notas, tarefas e lembretes em um só arquivo
+Export	Exportar
+Restore	Restaurar
+Restore and restart	Restaurar e reiniciar
+Saved. Anyone who has the file can read the notes in it.	Salvo. Quem tiver o arquivo pode ler as notas que estão nele.
+This replaces your settings, notes, tasks and reminders.	Isto substitui suas configurações, notas, tarefas e lembretes.
+The backup couldn't be saved.	Não foi possível salvar o backup.
+This is no PixelPerch backup, or it is damaged.	Este não é um backup do PixelPerch, ou está danificado.
+The backup couldn't be restored. Nothing was changed.	Não foi possível restaurar o backup. Nada foi alterado.

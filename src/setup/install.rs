@@ -96,18 +96,23 @@ fn stage(program: &[u8], dir: &Path) -> io::Result<()> {
 /// Makes what `stage` laid there the app. One that is there (or still
 /// running) is moved aside first, and comes back if anything goes wrong.
 fn swap(dir: &Path) -> io::Result<()> {
-    let (exe, new, old) = (dir.join(EXE), dir.join(NEW), dir.join(OLD));
+    swap_to(&dir.join(EXE))
+}
+
+/// The same for a program that may have another name (a portable copy).
+fn swap_to(exe: &Path) -> io::Result<()> {
+    let (new, old) = (exe.with_file_name(NEW), exe.with_file_name(OLD));
     // A virus scanner or the program's last moments can hold it.
     let had = exe.is_file();
     if had {
         patiently(|| {
             let _ = std::fs::remove_file(&old);
-            std::fs::rename(&exe, &old)
+            std::fs::rename(exe, &old)
         })?;
     }
-    if let Err(e) = patiently(|| std::fs::rename(&new, &exe)) {
+    if let Err(e) = patiently(|| std::fs::rename(&new, exe)) {
         if had {
-            let _ = std::fs::rename(&old, &exe);
+            let _ = std::fs::rename(&old, exe);
         }
         let _ = std::fs::remove_file(&new);
         return Err(e);
@@ -144,6 +149,21 @@ pub fn tidy(dir: &Path) {
 fn this_as(app: bool) -> Result<Vec<u8>, String> {
     let bytes = std::env::current_exe().and_then(std::fs::read).map_err(|e| trf("This file can't be read: {}", &[&e]))?;
     identity::belonging(&bytes, app)
+}
+
+/// Makes the program at `exe` the app if it is still named a setup, as the
+/// portable copies up to 1.3.0 are: Windows never gave those their identity,
+/// however often they were set up (#253). Whether it changed anything; the
+/// new one counts from the next start on.
+pub fn become_app(exe: &Path) -> Result<bool, String> {
+    let now = std::fs::read(exe).map_err(|e| trf("This file can't be read: {}", &[&e]))?;
+    let app = identity::belonging(&now, true)?;
+    if app == now {
+        return Ok(false);
+    }
+    let dir = exe.parent().unwrap_or(exe);
+    stage(&app, dir).and_then(|_| swap_to(exe)).map_err(|e| trf("It couldn't be put in that folder: {}", &[&e]))?;
+    Ok(true)
 }
 
 pub fn install(dir: &Path, notifications: bool) -> Result<Option<Outcome>, String> {
@@ -326,6 +346,21 @@ mod tests {
 
     fn put(program: &[u8], dir: &Path) -> io::Result<()> {
         stage(program, dir).and_then(|_| swap(dir))
+    }
+
+    #[test]
+    fn a_portable_copy_becomes_the_app_whatever_its_name() {
+        let d = folder("portable");
+        let exe = d.join("My PixelPerch.exe");
+        let setup = include_bytes!("../../res/app.manifest");
+        std::fs::write(&exe, setup).unwrap();
+        assert_eq!(become_app(&exe), Ok(true));
+        assert_eq!(std::fs::read(&exe).unwrap(), identity::belonging(setup, true).unwrap());
+        assert_eq!(std::fs::read(d.join(OLD)).unwrap(), setup, "the running one is moved aside");
+        assert_eq!(become_app(&exe), Ok(false), "only once");
+        std::fs::write(&exe, "something else").unwrap();
+        assert!(become_app(&exe).is_err());
+        let _ = std::fs::remove_dir_all(&d);
     }
 
     #[test]
